@@ -1,3 +1,4 @@
+import { rememberSteps } from './lib/back'
 // Spotify sign-in for a browser app (Authorization Code with PKCE). No server or secret needed.
 export const CLIENT_ID = (import.meta.env.VITE_SPOTIFY_CLIENT_ID ?? '').trim()
 export const REDIRECT_URI = window.location.origin
@@ -83,14 +84,16 @@ export async function signIn() {
     code_challenge_method: 'S256',
     code_challenge: base64url(new Uint8Array(digest)),
   })
+  rememberSteps()
   window.location.assign(`https://accounts.spotify.com/authorize?${params}`)
 }
 
-async function finishSignIn() {
+/** True when a new sign-in has just finished. */
+async function finishSignIn(): Promise<boolean> {
   const params = new URLSearchParams(window.location.search)
   const code = params.get('code')
   const error = params.get('error')
-  if (!code && !error) return
+  if (!code && !error) return false
 
   const pending = takePending()
   window.history.replaceState(null, '', '/')
@@ -99,7 +102,7 @@ async function finishSignIn() {
   if (error) throw new Error(`Spotify could not connect (${error}).`)
   if (!pending || pending.state !== params.get('state')) {
     // An old address opened again must not disturb a sign-in that already works.
-    if (isSignedIn()) return
+    if (isSignedIn()) return false
     // The usual cause on iPhone: sign-in began in the installed app but came back to the browser.
     throw new Error('That sign-in didn’t finish. If you started in the app on your home screen, open it and connect from there.')
   }
@@ -116,10 +119,11 @@ async function finishSignIn() {
   })
   if (!response.ok) throw new Error(`Spotify could not connect (${response.status}). Try again.`)
   saveTokens(await response.json())
+  return true
 }
 
 // A login code works once, so share one attempt even when React runs effects twice.
-let finishing: Promise<void> | undefined
+let finishing: Promise<boolean> | undefined
 export const completeSignIn = () => (finishing ??= finishSignIn())
 
 /** Returns a working access token. Pass the token Spotify just rejected to force a refresh. */

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { artistsOf, artOf } from '../format'
+import { LEVEL, useBack } from '../lib/back'
 import { ERA_NAMES, eraOf, yearOf, type Era } from '../lib/era'
 import { position } from '../lib/position'
 import { THEMES, useColour } from '../lib/themes'
@@ -78,6 +79,7 @@ export function PlayerScreen({ player, track, onBack, onColour }: Props) {
   const count = songs?.length ?? 0
 
   const closeMenu = useCallback(() => setMenuFor(null), [])
+  useBack(menu, LEVEL.menu, closeMenu)
   const toggleMenu = () => {
     if (menu) return closeMenu()
     setMenuFor(track.uri)

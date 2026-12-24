@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { artistsOf, artOf, clock } from './format'
+import { LEVEL, useBack } from './lib/back'
 import { ERA_NAMES, eraOf, yearOf } from './lib/era'
 import { position, useSeconds } from './lib/position'
 import { keepColour, setColour, THEMES, useColour, type ThemeName } from './lib/themes'
@@ -115,6 +116,7 @@ export function MiniPlayer({ player, onOpen }: { player: Player; onOpen: () => v
 /** Slides up from the bottom. The browser's own dialog keeps focus inside and closes on Escape. */
 export function Sheet({ title, onClose, light, children }: { title: string; onClose: () => void; light?: boolean; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  useBack(true, LEVEL.sheet, onClose)
   // A layout effect closes the dialog while it is still on the page, so focus goes back to the button that opened it.
   useLayoutEffect(() => {
     const element = dialog.current

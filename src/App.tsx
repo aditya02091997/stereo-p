@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { completeSignIn, hasAllPermissions, isSignedIn, signOut } from './auth'
 import { artistsOf } from './format'
+import { LEVEL, skipSignInPages, startBack, useBack } from './lib/back'
 import { ERA_NAMES, eraOf, yearOf } from './lib/era'
-import { useInstalled } from './lib/install'
+import { isApple, useInstalled } from './lib/install'
 import { clearLists } from './lib/lists'
 import { loadFonts } from './lib/text'
 import { hasPickedColour } from './lib/themes'
@@ -48,12 +49,27 @@ function Main({ onSignedOut, onDisconnect }: { onSignedOut: (message: string) =>
     setInPlayer(false)
   }
   const toSongs = () => goTo('songs')
+  const leaveWake = () => {
+    player.forgetWake()
+    setInPlayer(false)
+  }
+  const leavePremium = () => {
+    player.closePremium()
+    toSongs()
+  }
+
+  // What the phone's Back button closes. Panels and the song menu add themselves.
+  useBack(tab !== 'songs', LEVEL.tab, toSongs)
+  useBack(!!list && tab === 'library', LEVEL.list, () => setList(null))
+  useBack(!!inPlayer && !!track, LEVEL.player, () => setInPlayer(false))
+  useBack(!!wake, LEVEL.wake, leaveWake)
+  useBack(needsPremium, LEVEL.premium, leavePremium)
 
   return (
     <main className={`scr ${screen === 'player' ? 'full' : ''}`}>
       {screen === 'player' && <PlayerScreen player={player} track={track!} onBack={() => setInPlayer(false)} onColour={common.onColour} />}
-      {screen === 'wake' && <Wake track={wake!.track} onBack={() => { player.forgetWake(); setInPlayer(false) }} onLook={() => void player.lookAgain()} />}
-      {screen === 'premium' && <Premium onCheck={() => void player.retryPremium()} onBack={() => { player.closePremium(); toSongs() }} />}
+      {screen === 'wake' && <Wake track={wake!.track} onBack={leaveWake} onLook={() => void player.lookAgain()} />}
+      {screen === 'premium' && <Premium onCheck={() => void player.retryPremium()} onBack={leavePremium} />}
       {(screen === 'songs' || screen === 'library' || screen === 'list' || screen === 'search') && (
         <div className="app">
           {screen === 'songs' && <Songs {...common} onSearch={() => goTo('search')} />}
@@ -112,9 +128,15 @@ export default function App() {
     setStatus('out')
   }, [])
 
+  useEffect(startBack, [])
+
   useEffect(() => {
     loadFonts()
-    completeSignIn().then(check, (cause: Error) => {
+    completeSignIn().then((finished) => {
+      // iPhones have no Back button, and may finish sign-in in another window, so they stay where they are.
+      if (finished && !isApple() && skipSignInPages()) setTimeout(check, 1500) // only if the browser didn't move
+      else check()
+    }, (cause: Error) => {
       if (isSignedIn()) return check()
       setMessage(cause instanceof TypeError ? 'No connection to Spotify. Check your internet, then connect again.' : cause.message)
       setStatus('out')
@@ -129,9 +151,11 @@ export default function App() {
     }
     window.addEventListener('storage', look)
     document.addEventListener('visibilitychange', look)
+    window.addEventListener('pageshow', look)
     return () => {
       window.removeEventListener('storage', look)
       document.removeEventListener('visibilitychange', look)
+      window.removeEventListener('pageshow', look)
     }
   }, [status])
 

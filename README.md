@@ -47,7 +47,8 @@ For a new version, run `npx vercel --prod` again. Phones pick it up the next tim
 8. Try all four colours, and check nothing sits under the notch or the home bar.
 9. Skip songs inside Spotify. This app can take up to 10 seconds to notice.
 10. Turn on flight mode and open the app. It should open and explain that it needs a connection.
-11. Android only: the Install button should open the phone's own prompt.
+11. Android only: Back closes the panel, menu or screen on top, and closes the app only from Songs. Try the button and the edge swipe, and once more straight after signing in.
+12. Android only: the Install button should open the phone's own prompt.
 
 ## Good to know
 
@@ -67,6 +68,7 @@ For a new version, run `npx vercel --prod` again. Phones pick it up the next tim
 | `node scripts/shots.mjs shots` | Every player in every colour, beside the prototype (needs `dev:fake` running) |
 | `node scripts/screens.mjs shots` | Every other screen (needs `dev:fake` running) |
 | `node scripts/behave.mjs` | Gestures, focus and movement (needs `dev:fake` running) |
+| `node scripts/back.mjs` | The Back button (needs `dev:fake` running). Add `signin <address>` to check Back after sign-in on a preview |
 | `node scripts/offline.mjs <address>` | Offline and install checks on a running `npx vite preview --port 4173` |
 
 The scripts use the Chrome already on this Mac.
