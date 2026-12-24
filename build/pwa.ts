@@ -5,6 +5,7 @@ import type { Plugin } from 'vite'
 import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME } from '../src/app-info.ts'
 
 const START_COLOUR = '#FFE28A' // butter yellow, until she picks her own
+const ICON_COLOUR = '#ACD2FB' // Android's opening screen, so the icon blends in
 
 const manifest = JSON.stringify(
   {
@@ -17,7 +18,7 @@ const manifest = JSON.stringify(
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: START_COLOUR,
+    background_color: ICON_COLOUR,
     theme_color: START_COLOUR,
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

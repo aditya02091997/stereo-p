@@ -11,7 +11,7 @@ export const Icon = ({ name, size = 24, colour = 'currentColor' }: { name: IconN
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{ICONS[name](colour)}</svg>
 )
 export const AppIcon = ({ size, radius }: { size: number; radius: number }) => (
-  <img src="/icon.svg" width={size} height={size} alt="" style={{ borderRadius: radius, display: 'block' }} />
+  <img src="/icon-192.png" width={size} height={size} alt="" style={{ borderRadius: radius, display: 'block' }} />
 )
 export const Cover = ({ src, size }: { src?: string; size: number | 'fill' }) => {
   const style = size === 'fill' ? { width: '100%', aspectRatio: '1' } : { width: size, height: size }

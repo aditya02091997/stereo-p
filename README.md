@@ -1,4 +1,4 @@
-# Pocket Remote
+# Stereo P
 
 A personal music remote for one listener. Spotify plays the sound; this app picks the songs and turns the screen into a player from each song's era. It works on iPhone and Android.
 
@@ -21,16 +21,19 @@ A personal music remote for one listener. Spotify plays the sound; this app pick
 
 If you used the pilot before, connect once more. The app now needs three more permissions.
 
-## Put it online
+## Put it online with Vercel
 
-A phone needs an HTTPS address. Any static host works (Netlify, Cloudflare Pages, Vercel).
+A phone needs an HTTPS address. Vercel builds the app from this folder; `vercel.json` holds the settings.
 
-1. Run `npm run build`. The finished site is the `dist` folder, with your Client ID already in it.
-2. Upload `dist` to the host, at the top level of its own address (not in a subfolder).
-3. In the Spotify dashboard, add that address as another redirect URI, for example `https://your-site.example`, with no slash at the end.
-4. For a new version, build and upload again. Phones pick it up the next time the app is opened, sometimes on the second opening.
+1. In Terminal, in this `code` folder, run `npx vercel login` and sign in.
+2. Run `npx vercel link`. Create a new project and name it `stereo-p`.
+3. Run `npx vercel env add VITE_SPOTIFY_CLIENT_ID production` and paste the **Client ID**. It ends up readable in the web page, which is expected. Never add the Client Secret.
+4. Run `npx vercel --prod`. Note the project's permanent address, such as `https://stereo-p.vercel.app`. Yours may differ if that name is taken.
+5. In the Spotify dashboard, add that permanent address as another redirect URI, with no slash at the end.
 
-If the host builds from the code instead, use the command `npm run build`, the folder `dist`, and set `VITE_SPOTIFY_CLIENT_ID` there. Decide on the final address, name and icon before she installs: changing them later can mean installing again.
+Always use the permanent address. Each upload also gets a long one-off address, and Spotify sign-in won't work there.
+
+For a new version, run `npx vercel --prod` again. Phones pick it up the next time the app is opened, sometimes on the second opening. Changing the address, name or icon after she installs can mean installing again.
 
 ## Check on her phone, in this order
 
@@ -60,7 +63,7 @@ If the host builds from the code instead, use the command `npm run build`, the f
 | `npm run dev:fake` | The app with a pretend Spotify and made-up songs. Set a scene in the address: `/?song=4&at=80&colour=pink`, `/?devices=none`, `/?history=none`, `/?awkward=true` |
 | `npm test` | Tests for eras, dates, sign-in, lists, devices and the song menu |
 | `npm run lint` / `npm run build` | Checks, and the finished site in `dist` |
-| `npm run icons` | Redraws the icons from `public/icon.svg` |
+| `npm run icons` | Redraws the icons from `assets/icon-1024.png` |
 | `node scripts/shots.mjs shots` | Every player in every colour, beside the prototype (needs `dev:fake` running) |
 | `node scripts/screens.mjs shots` | Every other screen (needs `dev:fake` running) |
 | `node scripts/behave.mjs` | Gestures, focus and movement (needs `dev:fake` running) |
