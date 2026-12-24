@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SignedOutError } from './auth'
+import { position } from './lib/position'
 import * as api from './spotify'
 import { ApiError, type Device, type Playback, type Repeat, type Track } from './spotify'
 
 const POLL_MS = 10_000 // Spotify doesn't push changes, so ask now and then
 const SETTLE_MS = 500 // Spotify takes a moment to report a change after a command
+const CATCH_UP_MS = 3000 // how long Spotify may keep reporting the old song after a new one starts
+const RESTART_AFTER_MS = 3000 // later than this, Previous restarts the song
+const WAKE_TRIES = 4 // a phone can take a few seconds to appear after Spotify opens
+const WAKE_GAP_MS = 1500
 
 /** Playback plus the moment it was read, so the progress bar can move between reads. */
 export type Snapshot = Playback & { readAt: number }
 type Command = (device: string | null) => Promise<unknown>
+type Job = { command: Command; preview?: Partial<Playback>; accept?: (value: Playback | null) => boolean; onStart?: () => void }
+/** The list this app last started. */
+export type Started = { tracks: Track[]; contextUri?: string }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -17,20 +25,37 @@ export function positionOf(p: Snapshot, now: number) {
   return Math.min((p.progress_ms ?? 0) + elapsed, p.item?.duration_ms ?? 0)
 }
 
+/** Spotify sometimes plays another release of the same song, and names the one that was asked for. */
+export const isSameSong = (item: Track | null | undefined, wanted: Track) =>
+  !!item && (item.uri === wanted.uri || item.linked_from?.uri === wanted.uri || wanted.linked_from?.uri === item.uri)
+
+const usable = (devices: Device[]) => devices.filter((d) => d.id && !d.is_restricted)
+const best = (devices: Device[]) => devices.find((d) => d.is_active) ?? (devices.length === 1 ? devices[0] : undefined)
+
 export function usePlayer(onSignedOut: (message: string) => void) {
   const [playback, setPlayback] = useState<Snapshot | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [devices, setDevices] = useState<Device[] | null>(null) // null means still looking
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [wake, setWake] = useState<{ track: Track | null } | null>(null) // no device: ask her to open Spotify
+  const [needsPremium, setNeedsPremium] = useState(false)
+  const [started, setStarted] = useState<Started | null>(null)
 
   const latest = useRef<Snapshot | null>(null)
   const version = useRef(0) // a read that started before the newest command is out of date
   const pausedUntil = useRef(0)
-  const waiting = useRef<Command | null>(null) // what to do once a device is chosen
+  const waiting = useRef<Job | null>(null) // what to do once a device, or Premium, is there
+  const looking = useRef(false)
 
   const show = useCallback((value: Snapshot | null) => {
     latest.current = value
+    position.set({
+      at: value?.progress_ms ?? 0,
+      readAt: value?.readAt ?? 0,
+      playing: value?.is_playing ?? false,
+      length: value?.item?.duration_ms ?? 0,
+    })
     setPlayback(value)
   }, [])
 
@@ -46,22 +71,30 @@ export function usePlayer(onSignedOut: (message: string) => void) {
     [onSignedOut],
   )
 
-  const refresh = useCallback(async () => {
-    if (Date.now() < pausedUntil.current) return
-    const started = version.current
-    try {
-      const value = await api.getPlayback()
-      if (started === version.current) show(value && { ...value, readAt: Date.now() })
-    } catch (cause) {
-      fail(cause)
-    } finally {
-      setLoaded(true)
-    }
-  }, [fail, show])
+  /** Reads what is playing. Returns false when the answer was still the old song. */
+  const refresh = useCallback(
+    async (accept?: Job['accept'], quiet = false) => {
+      if (Date.now() < pausedUntil.current) return true
+      const mine = version.current
+      try {
+        const value = await api.getPlayback()
+        if (mine !== version.current) return true
+        if (accept && !accept(value)) return false
+        show(value && { ...value, readAt: Date.now() })
+      } catch (cause) {
+        // A background read that fails while offline says nothing: she didn't ask for anything.
+        if (!(quiet && cause instanceof TypeError)) fail(cause)
+      } finally {
+        setLoaded(true)
+      }
+      return true
+    },
+    [fail, show],
+  )
 
   useEffect(() => {
     const read = () => {
-      if (!document.hidden) void refresh()
+      if (!document.hidden) void refresh(undefined, true)
     }
     read()
     const timer = setInterval(read, POLL_MS)
@@ -78,7 +111,7 @@ export function usePlayer(onSignedOut: (message: string) => void) {
     const left = playback.item.duration_ms - positionOf(playback, Date.now())
     if (left <= 0) return
     const timer = setTimeout(() => {
-      if (!document.hidden) void refresh()
+      if (!document.hidden) void refresh(undefined, true)
     }, left + SETTLE_MS)
     return () => clearTimeout(timer)
   }, [playback, refresh])
@@ -101,63 +134,138 @@ export function usePlayer(onSignedOut: (message: string) => void) {
     void loadDevices()
   }, [loadDevices])
 
+  /** Keeps the job, then shows either the device list or "Wake up Spotify". */
+  const holdFor = useCallback((job: Job, found: Device[]) => {
+    waiting.current = job
+    if (usable(found).length > 0) setPickerOpen(true)
+    else setWake({ track: job.preview?.item ?? latest.current?.item ?? null })
+  }, [])
+
   const send = useCallback(
-    async (command: Command, device: string | null, preview?: Partial<Playback>) => {
+    async function attempt(job: Job, device: Device | null, retried = false): Promise<void> {
       const mine = ++version.current
       setError(null)
       const before = latest.current
-      if (before && preview) {
+      const base: Playback | null = before ?? (device && { device, is_playing: false, progress_ms: 0, item: null, shuffle_state: false, repeat_state: 'off' })
+      if (base && job.preview) {
         const now = Date.now()
-        show({ ...before, progress_ms: positionOf(before, now), readAt: now, ...preview })
+        show({ ...base, progress_ms: before ? positionOf(before, now) : 0, ...(device ? { device } : {}), readAt: now, ...job.preview })
       }
+      job.onStart?.()
       try {
-        await command(device)
+        await job.command(device?.id ?? null)
       } catch (cause) {
-        if (mine === version.current) show(before)
-        if (cause instanceof ApiError && cause.status === 404) {
-          waiting.current = command
-          setPickerOpen(true)
-          void loadDevices()
-        } else {
-          fail(cause)
+        const newest = mine === version.current
+        if (newest) show(before)
+        if (!(cause instanceof ApiError)) return fail(cause)
+        if (cause.kind === 'premium') {
+          waiting.current = job
+          return setNeedsPremium(true)
         }
-        return
+        if (cause.kind !== 'no-device') return fail(cause)
+        if (!newest) return
+        // The device went to sleep. Use another if the choice is obvious, otherwise ask.
+        const found = await loadDevices()
+        if (!found || mine !== version.current) return
+        const other = best(usable(found))
+        if (other && other.id !== device?.id && !retried) return attempt(job, other, true)
+        return holdFor(job, found.filter((d) => d.id !== device?.id || d.is_active))
       }
+      // After a new song starts, Spotify can report the old one for a moment. Don't flip back to it.
+      const until = Date.now() + CATCH_UP_MS
       await wait(SETTLE_MS)
-      if (mine === version.current) await refresh()
+      while (mine === version.current) {
+        if (await refresh(Date.now() < until ? job.accept : undefined)) return
+        await wait(SETTLE_MS)
+      }
     },
-    [fail, loadDevices, refresh, show],
+    [fail, holdFor, loadDevices, refresh, show],
   )
 
-  /** Runs a command on the current device, or finds one first. */
+  /** Runs a job on the current device, or finds one first. */
   const run = useCallback(
-    async (command: Command, preview?: Partial<Playback>) => {
+    async (job: Job) => {
       const current = latest.current?.device
-      if (current) return send(command, current.id, preview)
-
+      if (current) return send(job, current)
       const found = await loadDevices()
       if (!found) return
-      const usable = found.filter((d) => d.id && !d.is_restricted)
-      const target = usable.find((d) => d.is_active) ?? (usable.length === 1 ? usable[0] : undefined)
-      if (target) return send(command, target.id, preview)
-      waiting.current = command
-      setPickerOpen(true)
+      const target = best(usable(found))
+      return target ? send(job, target) : holdFor(job, found)
+    },
+    [holdFor, loadDevices, send],
+  )
+
+  /** Looks for her phone again, and starts the waiting song if it has appeared. */
+  const lookAgain = useCallback(
+    async (tries = 1) => {
+      if (looking.current) return
+      looking.current = true
+      try {
+        for (let i = 0; i < tries; i++) {
+          if (i > 0) await wait(WAKE_GAP_MS)
+          const job = waiting.current
+          if (!job || document.hidden) return
+          const found = await loadDevices()
+          if (!found || waiting.current !== job) return
+          const here = usable(found)
+          if (here.length === 0) continue
+          setWake(null)
+          const target = best(here)
+          if (!target) return setPickerOpen(true)
+          waiting.current = null
+          void send(job, target)
+          return
+        }
+        if (tries === 1) setError('Still can’t find your phone. Open Spotify on it first.')
+      } finally {
+        looking.current = false
+      }
     },
     [loadDevices, send],
   )
 
+  // Coming back from Spotify is enough. She doesn't have to pick the song again.
+  useEffect(() => {
+    if (!wake) return
+    const look = () => {
+      if (!document.hidden) void lookAgain(WAKE_TRIES)
+    }
+    document.addEventListener('visibilitychange', look)
+    window.addEventListener('focus', look)
+    return () => {
+      document.removeEventListener('visibilitychange', look)
+      window.removeEventListener('focus', look)
+    }
+  }, [wake, lookAgain])
+
   const chooseDevice = (device: Device) => {
-    const command = waiting.current
+    const job = waiting.current
     waiting.current = null
     setPickerOpen(false)
-    if (command) return send(command, device.id)
-    return send(() => api.transfer(device.id!), device.id, { device })
+    return send(job ?? { command: () => api.transfer(device.id!), preview: { device }, accept: (p) => p?.device.id === device.id }, device)
+  }
+
+  const play = (command: Command, track: Track, list: Started, onStart?: () => void) =>
+    run({
+      command,
+      preview: { item: track, is_playing: true, progress_ms: 0 },
+      accept: (p) => isSameSong(p?.item, track),
+      onStart: () => {
+        setStarted(list)
+        onStart?.()
+      },
+    })
+
+  const skip = (command: Command) => {
+    const old = latest.current?.item?.uri
+    return run({ command, accept: (p) => p?.item?.uri !== old })
   }
 
   return {
     playback,
     loaded,
     error,
+    setError,
     dismissError: () => setError(null),
     devices,
     pickerOpen,
@@ -168,28 +276,61 @@ export function usePlayer(onSignedOut: (message: string) => void) {
     },
     loadDevices,
     chooseDevice,
-    playFrom: (tracks: Track[], index: number) =>
-      run((d) => api.playTracks(d, tracks.map((t) => t.uri), index), {
-        item: tracks[index],
-        is_playing: true,
-        progress_ms: 0,
-      }),
-    toggle: () => (latest.current?.is_playing ? run(api.pause, { is_playing: false }) : run(api.resume, { is_playing: true })),
-    next: () => run(api.next),
-    previous: () => run(api.previous),
-    seek: (ms: number) => run((d) => api.seek(d, ms), { progress_ms: ms }),
-    setVolume: (percent: number) =>
-      run((d) => api.setVolume(d, percent), {
-        device: { ...latest.current!.device, volume_percent: percent },
-      }),
+    wake,
+    lookAgain,
+    forgetWake: () => {
+      waiting.current = null
+      setWake(null)
+    },
+    needsPremium,
+    closePremium: () => {
+      waiting.current = null
+      setNeedsPremium(false)
+    },
+    retryPremium: () => {
+      const job = waiting.current
+      waiting.current = null
+      setNeedsPremium(false)
+      return job ? run(job) : refresh()
+    },
+    started,
+    /** Plays the songs loaded in a list, starting at one of them. */
+    playFrom: (tracks: Track[], index: number, onStart?: () => void) =>
+      play((d) => api.playTracks(d, tracks.map((t) => t.uri), index), tracks[index], { tracks }, onStart),
+    /** Plays a whole playlist, including songs that aren't loaded here. */
+    playList: (contextUri: string, tracks: Track[], index: number | null, onStart?: () => void) => {
+      const command: Command = (d) => api.playContext(d, contextUri, index === null ? undefined : tracks[index].uri)
+      if (index !== null) return play(command, tracks[index], { tracks, contextUri }, onStart)
+      // With shuffle on, Spotify picks the first song, so don't guess which one.
+      const old = latest.current?.item?.uri
+      return run({
+        command,
+        preview: { is_playing: true },
+        accept: (p) => p?.context?.uri === contextUri || (!!p?.item && p.item.uri !== old),
+        onStart: () => {
+          setStarted({ tracks, contextUri })
+          onStart?.()
+        },
+      })
+    },
+    toggle: () => {
+      const playing = !!latest.current?.is_playing
+      return run({ command: playing ? api.pause : api.resume, preview: { is_playing: !playing }, accept: (p) => !!p?.is_playing === !playing })
+    },
+    next: () => skip(api.next),
+    previous: () => {
+      if (position.now() > RESTART_AFTER_MS) return run({ command: (d) => api.seek(d, 0), preview: { progress_ms: 0 } })
+      return skip(api.previous)
+    },
+    seek: (ms: number) => run({ command: (d) => api.seek(d, ms), preview: { progress_ms: ms } }),
     toggleShuffle: () => {
       const state = !latest.current?.shuffle_state
-      return run((d) => api.setShuffle(d, state), { shuffle_state: state })
+      return run({ command: (d) => api.setShuffle(d, state), preview: { shuffle_state: state }, accept: (p) => p?.shuffle_state === state })
     },
     cycleRepeat: () => {
       const order: Repeat[] = ['off', 'context', 'track']
       const state = order[(order.indexOf(latest.current?.repeat_state ?? 'off') + 1) % 3]
-      return run((d) => api.setRepeat(d, state), { repeat_state: state })
+      return run({ command: (d) => api.setRepeat(d, state), preview: { repeat_state: state }, accept: (p) => p?.repeat_state === state })
     },
   }
 }

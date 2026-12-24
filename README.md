@@ -1,54 +1,77 @@
 # Pocket Remote
 
-A React web app that searches Spotify and controls playback. The Spotify app plays the sound, so music continues when the phone is locked.
+A personal music remote for one listener. Spotify plays the sound; this app picks the songs and turns the screen into a player from each song's era. It works on iPhone and Android.
 
-## You need
+**Tested so far only against a pretend Spotify, in Chrome on a Mac.** Real Spotify and real phones are the checklist at the end.
 
-- Node.js 22 or newer
-- Spotify Premium for the account that owns the developer app, and for each person who controls playback
-- The Spotify app on the phone, signed in to the same account used in this app
+## Set up on a Mac
 
-## Set up
-
-1. Open https://developer.spotify.com/dashboard and create an app. Choose **Web API**.
-2. Add this redirect URI exactly, with no slash at the end: `http://127.0.0.1:5173`
-3. In the app's **User Management**, add the name and Spotify email of anyone else who will use it (up to five people).
-4. Copy `.env.example` to `.env.local` and paste in the **Client ID**. Do not use the Client Secret.
-5. Run:
+1. Open <https://developer.spotify.com/dashboard>, open your app (or create one and choose **Web API**).
+2. Under **Redirect URIs**, add `http://127.0.0.1:5173` exactly, with no slash at the end. Save.
+3. Under **User Management**, add her name and Spotify email. Up to five people can use the app. The account that owns the Spotify app needs Premium, and so does she.
+4. In Terminal, go to this `code` folder and run:
 
    ```
-   npm install
-   npm run dev
+   cp .env.example .env.local
+   open -e .env.local
    ```
 
-6. Open http://127.0.0.1:5173. Do not use `localhost`; Spotify rejects it.
+5. Paste the **Client ID** after `VITE_SPOTIFY_CLIENT_ID=` and save. Never use the Client Secret.
+6. Run `npm install`, then `npm run dev`, and open <http://127.0.0.1:5173>. Don't use `localhost`; Spotify rejects it.
 
-## First test
+If you used the pilot before, connect once more. The app now needs three more permissions.
 
-1. Open Spotify on your phone and play any song for a second.
-2. On your computer, open the app and connect the same Spotify account.
-3. Search, tap a song, and choose your phone if asked.
-4. Lock the phone and try pause and next from the computer.
+## Put it online
 
-## Use it on a phone
+A phone needs an HTTPS address. Any static host works (Netlify, Cloudflare Pages, Vercel).
 
-`127.0.0.1` only works on the computer running the app. For a phone, put it on any static host with HTTPS (Netlify, Vercel or Cloudflare Pages, for example):
+1. Run `npm run build`. The finished site is the `dist` folder, with your Client ID already in it.
+2. Upload `dist` to the host, at the top level of its own address (not in a subfolder).
+3. In the Spotify dashboard, add that address as another redirect URI, for example `https://your-site.example`, with no slash at the end.
+4. For a new version, build and upload again. Phones pick it up the next time the app is opened, sometimes on the second opening.
 
-- Build command `npm run build`, output folder `dist`
-- Environment variable `VITE_SPOTIFY_CLIENT_ID` set to your Client ID
-- Add the site address to the redirect URIs in the Spotify dashboard, for example `https://your-site.example`, with no slash at the end
+If the host builds from the code instead, use the command `npm run build`, the folder `dist`, and set `VITE_SPOTIFY_CLIENT_ID` there. Decide on the final address, name and icon before she installs: changing them later can mean installing again.
+
+## Check on her phone, in this order
+
+1. **Sign-in from the installed app.** Open the address, install it, open it from the home screen, then connect Spotify. It should come back to the installed app, not the browser. This is the biggest risk on iPhone. If it fails, use the browser version for now and note what happened.
+2. **Locked phone.** Play a song, lock the phone, and let it play to the end and into the next song.
+3. Close the app fully, open it again, and check she is still signed in and her colour is kept.
+4. Her most played songs, playlists and liked songs appear.
+5. Close Spotify completely, tap a song here, follow "Wake up Spotify", come back, and check that her song starts by itself.
+6. Play one song from each era: before 1980, the 80s, the 90s, the 2000s, and after 2010. Try every button in each.
+7. On the click-wheel player, circle the wheel with a finger, both with the song menu open and closed.
+8. Try all four colours, and check nothing sits under the notch or the home bar.
+9. Skip songs inside Spotify. This app can take up to 10 seconds to notice.
+10. Turn on flight mode and open the app. It should open and explain that it needs a connection.
+11. Android only: the Install button should open the phone's own prompt.
 
 ## Good to know
 
-- Spotify hides a phone from the device list when its app has been idle. Open Spotify, play something for a second, and come back.
-- Changes made inside the Spotify app can take up to 10 seconds to show here.
-- Phones usually don't allow volume control from other apps, so the slider only appears on devices that support it.
-- Everyone reconnects about every six months, when Spotify's sign-in expires.
-- Before sharing this beyond a private test, add Spotify's official logo and a privacy policy, as its design guidelines and developer policy require.
+- Songs on remasters and compilations show the later release's year, so some get a newer player.
+- Spotify hides a phone when its app has been idle. That is what "Wake up Spotify" is for.
+- Only her sign-in and colour choice are saved on the phone. Songs and lists are kept in memory for one visit.
+- Before sharing this publicly, review Spotify's design rules and logo requirements.
 
-## Code
+## For development
 
-- `src/auth.ts` sign-in and token refresh
-- `src/spotify.ts` Spotify requests and error messages
-- `src/usePlayer.ts` playback state, commands and device choice
-- `src/components/` the interface
+| Command | What it does |
+|---|---|
+| `npm run dev:fake` | The app with a pretend Spotify and made-up songs. Set a scene in the address: `/?song=4&at=80&colour=pink`, `/?devices=none`, `/?history=none`, `/?awkward=true` |
+| `npm test` | Tests for eras, dates, sign-in, lists, devices and the song menu |
+| `npm run lint` / `npm run build` | Checks, and the finished site in `dist` |
+| `npm run icons` | Redraws the icons from `public/icon.svg` |
+| `node scripts/shots.mjs shots` | Every player in every colour, beside the prototype (needs `dev:fake` running) |
+| `node scripts/screens.mjs shots` | Every other screen (needs `dev:fake` running) |
+| `node scripts/behave.mjs` | Gestures, focus and movement (needs `dev:fake` running) |
+| `node scripts/offline.mjs <address>` | Offline and install checks on a running `npx vite preview --port 4173` |
+
+The scripts use the Chrome already on this Mac.
+
+- `src/app-info.ts` the app's name, in one place
+- `src/auth.ts`, `src/spotify.ts`, `src/usePlayer.ts` sign-in, requests, playback
+- `src/lib/` eras, colours, lists, song position, installing, text fitting
+- `src/players/` the five drawings and the one shared set of controls
+- `src/screens/` everything else she sees
+- `src/dev/` the pretend Spotify, left out of real builds
+- `build/` the manifest and service worker

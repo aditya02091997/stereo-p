@@ -11,5 +11,7 @@ export function artOf(track: Track, size: number) {
 
 export function clock(ms: number) {
   const seconds = Math.floor(ms / 1000)
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+  const minutes = Math.floor(seconds / 60)
+  const tail = String(seconds % 60).padStart(2, '0')
+  return minutes < 60 ? `${minutes}:${tail}` : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${tail}`
 }
