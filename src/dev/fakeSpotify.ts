@@ -36,6 +36,9 @@ export const awkwardTracks = [
   makeTrack('odd2', 'The Extraordinarily Long and Winding Title of a Ballad (2011 Remastered Version) [Live]', ['First Artist With A Long Name', 'Second Artist', 'Third Artist', 'Fourth'], '1995', 612, 'lanterns'),
   makeTrack('odd3', 'पहला नशा & Déjà Vu / Señorita ♥', ['Udit Narayan', 'Sadhana Sargam', 'Someone Else Entirely'], '2004-02', 291, 'marine'),
   makeTrack('odd4', 'Supercalifragilisticexpialidocious (feat. Everyone Who Was Around That Day)', ['Zoë Ångström', 'মৌসুমী ভৌমিক', '椎名林檎'], '2022-11-04', 3725, 'cup'),
+  makeTrack('odd6', "Don't Go Breaking My Heart", ['Elton John', 'Kiki Dee'], '1975-10-04', 275, 'kites'),
+  makeTrack('odd7', 'पल पल दिल के पास तुम रहती हो जीवन मीठी प्यास ये कहती हो', ['Kishore Kumar'], '1973', 325, 'ferry'),
+  makeTrack('odd8', 'A Very Long Seventies Title That Goes On (Single Version) - Remastered', ['An Artist With A Long Name', 'Another Artist'], '1979', 301, 'cup'),
   makeTrack('odd5', 'Señorita Déjà Vu #1 (50%)', ['Beyoncé & Björk'], '1985', 201, 'train'),
 ]
 

@@ -57,15 +57,20 @@ const Record = memo(({ t, name, on }: { t: Theme; name: string; on: boolean }) =
 
 const Sleeve = memo(({ t, song }: { t: Theme; song: Song }) => {
   useFontsReady()
-  const lines = wrap(song.name, 'serif', 29, 400, 204, 3)
-  const under = 136 + lines.length * 33
+  // Three lines at full size would push the year onto the record, so longer titles are set smaller.
+  let size = 29
+  let lines = wrap(song.name, 'serif', size, 400, 204, 3)
+  if (lines.length > 2) lines = wrap(song.name, 'serif', (size = 24), 400, 204, 3)
+  const step = size === 29 ? 32 : 26
+  const first = size === 29 ? 134 : 128
+  const under = size === 29 ? 136 + lines.length * 33 : first + lines.length * step + 3
   return (
     <>
       {R(26, 108, 132, 132, t.keyLip, 2, { opacity: 0.5 })}{R(22, 104, 132, 132, W, 2)}
       <Cover href={song.cover} x={25} y={107} size={126} />
-      {each(lines, (line, i) => T(170, 134 + i * 32, line, 29, t.ink, { font: 'serif', w: 400 }))}
-      <Name x={171} y={under - 6} text={song.artists} size={15} width={lines.length > 2 ? 128 : 196} fill={t.ink} />
-      {T(171, under + 14, String(song.year ?? ''), 15, t.quiet)}
+      {each(lines, (line, i) => T(170, first + i * step, line, size, t.ink, { font: 'serif', w: 400 }))}
+      <Name x={171} y={under - 6} text={song.artists} size={15} width={196} fill={t.ink} />
+      {T(171, under + (size === 29 ? 14 : 12), String(song.year ?? ''), 15, t.quiet)}
     </>
   )
 })
