@@ -13,7 +13,7 @@ const SCENES = {
   library: ['song=6&paused', button('Library')], list: ['', button('Library'), button(/^Rain/)], search: ['', button('Search'), (p) => p.getByRole('searchbox').fill('night')],
   nothing: ['', button('Search'), (p) => p.getByRole('searchbox').fill('saffrn')], colour: ['song=2', button('Change colour')], device: ['song=8&devices=many', button(/Change device/)],
   wake: ['devices=none', button(/Play Late/)], premium: ['premium=false', button(/Play Late/)], menu: ['', button(/Play Marine/), button('Open song menu')],
-  awkwardhome: ['awkward=true'], ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [`awkward${i}`, [`awkward=true&song=${i}&at=100`]])),
+  awkwardhome: ['awkward=true'], ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => [`awkward${i}`, [`awkward=true&song=${i}&at=100`]])),
 }
 const problems = new Set()
 const jobs = Object.entries({ tall: [390, 844], short: [375, 667] }).flatMap(([size, view]) => Object.entries(SCENES).map(([name, scene]) => ({ size, view, name, scene })))

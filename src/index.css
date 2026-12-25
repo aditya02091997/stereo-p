@@ -152,6 +152,8 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .aura { animation: aura 9s ease-in-out infinite alternate; transform-origin: 195px 422px; }
 .arm { transition: transform .6s ease-out; }
 .still { animation-play-state: paused; }
+.roll { animation: roll linear infinite; }
+@keyframes roll { 0%, 20% { transform: none; } to { transform: translateX(var(--round)); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes bar { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
 @keyframes lvl { to { opacity: .25; } }

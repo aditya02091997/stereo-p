@@ -55,7 +55,7 @@ const Record = memo(({ t, name, on }: { t: Theme; name: string; on: boolean }) =
   </>
 ))
 
-const Sleeve = memo(({ t, song }: { t: Theme; song: Song }) => {
+const Sleeve = memo(({ t, song, roll }: { t: Theme; song: Song; roll: boolean }) => {
   useFontsReady()
   // Three lines at full size would push the year onto the record, so longer titles are set smaller.
   let size = 29
@@ -68,7 +68,7 @@ const Sleeve = memo(({ t, song }: { t: Theme; song: Song }) => {
     <>
       {R(26, 108, 132, 132, t.keyLip, 2, { opacity: 0.5 })}{R(22, 104, 132, 132, W, 2)}
       <Cover href={song.cover} x={25} y={107} size={126} />
-      {each(lines, (line, i) => T(170, first + i * step, line, size, t.ink, { font: 'serif', w: 400 }))}
+      {lines.map((line, i) => <Name key={i} x={170} y={first + i * step} text={line} size={size} width={204} fill={t.ink} o={{ font: 'serif', w: 400 }} roll={roll} />)}
       <Name x={171} y={under - 6} text={song.artists} size={15} width={196} fill={t.ink} />
       {T(171, under + (size === 29 ? 14 : 12), String(song.year ?? ''), 15, t.quiet)}
     </>
@@ -127,12 +127,12 @@ const Controls = memo(({ t, on, shuffle, repeat }: { t: Theme; on: boolean; shuf
   )
 })
 
-export function Turntable({ t, song, on, shuffle, repeat, device, deviceIcon }: ArtProps) {
+export function Turntable({ t, song, on, shuffle, repeat, device, deviceIcon, steady }: ArtProps) {
   return (
     <>
       <Deck t={t} device={device} icon={deviceIcon} />
       <Record t={t} name={song.name} on={on} />
-      <Sleeve t={t} song={song} />
+      <Sleeve t={t} song={song} roll={on && !steady} />
       <Tonearm t={t} on={on} length={song.seconds} />
       <Progress t={t} length={song.seconds} />
       <Controls t={t} on={on} shuffle={shuffle} repeat={repeat} />

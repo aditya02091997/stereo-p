@@ -56,7 +56,7 @@ export function shorten(text: string, font: Font, size: number, weight: number, 
   return letters.slice(0, low).join('').trimEnd() + '…'
 }
 
-/** Breaks a title into lines. The last line ends in … when the title is still too long. */
+/** Breaks a title into lines. Whatever is left goes on the last line, which can then be too long. */
 export function wrap(text: string, font: Font, size: number, weight: number, width: number, most: number) {
   const lines: string[] = []
   const words = text.split(/\s+/).filter(Boolean)
@@ -68,5 +68,5 @@ export function wrap(text: string, font: Font, size: number, weight: number, wid
       break
     } else lines.push(words[i])
   }
-  return lines.map((line) => shorten(line, font, size, weight, width))
+  return lines
 }

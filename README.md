@@ -68,6 +68,7 @@ For a new version, run `npx vercel --prod` again. Phones pick it up the next tim
 | `node scripts/shots.mjs shots` | Every player in every colour, beside the prototype (needs `dev:fake` running) |
 | `node scripts/screens.mjs shots` | Every other screen (needs `dev:fake` running) |
 | `node scripts/behave.mjs` | Gestures, focus and movement (needs `dev:fake` running) |
+| `node scripts/names.mjs` | Long song names roll sideways (needs `dev:fake` running) |
 | `node scripts/back.mjs` | The Back button (needs `dev:fake` running). Add `signin <address>` to check Back after sign-in on a preview |
 | `node scripts/offline.mjs <address>` | Offline and install checks on a running `npx vite preview --port 4173` |
 

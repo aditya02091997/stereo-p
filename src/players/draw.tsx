@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ReactNode, type SVGProps } from 'react'
+import { createElement, Fragment, useId, type CSSProperties, type ReactNode, type SVGProps } from 'react'
 import type { Theme } from '../lib/themes'
 import { FONTS, shorten, useFontsReady, widthOf, type Font } from '../lib/text'
 
@@ -24,16 +24,32 @@ type TextOptions = { font?: Font; w?: number; a?: 'start' | 'middle' | 'end'; ls
 export const T = (x: number, y: number, text: string, size: number, fill: string, o: TextOptions = {}) =>
   createElement('text', { x, y, fontFamily: FONTS[o.font ?? 'body'], fontSize: size, fontWeight: o.w ?? 600, fill, textAnchor: o.a, letterSpacing: o.ls }, text)
 
-/** Text for names that can be any length: it shrinks a little, then ends in … */
-export function Name({ x, y, text, size, least = size, width, fill, o = {} }: {
-  x: number; y: number; text: string; size: number; least?: number; width: number; fill: string; o?: TextOptions
+const GAP = 36 // space before a rolling name comes round again
+const PACE = 32 // how fast it rolls, in drawing units a second
+/** Text for names that can be any length: it shrinks a little, then rolls sideways, or ends in … when it must stay still. */
+export function Name({ x, y, text, size, least = size, width, fill, o = {}, roll = false }: {
+  x: number; y: number; text: string; size: number; least?: number; width: number; fill: string; o?: TextOptions; roll?: boolean
 }) {
+  const clip = useId()
   useFontsReady()
   const font = o.font ?? 'body'
   const weight = o.w ?? 600
   const full = widthOf(text, font, size, weight, o.ls)
   const fitted = Math.max(least, Math.min(size, Math.floor(((size * width) / full) * 2) / 2))
-  return T(x, y, shorten(text, font, fitted, weight, width, o.ls), fitted, fill, o)
+  const long = widthOf(text, font, fitted, weight, o.ls)
+  if (!roll || long <= width) return T(x, y, shorten(text, font, fitted, weight, width, o.ls), fitted, fill, o)
+
+  // Two copies follow each other, so the end of one round is the start of the next.
+  const left = o.a === 'middle' ? x - width / 2 : o.a === 'end' ? x - width : x
+  const round = long + GAP
+  const style = { '--round': `${-round}px`, animationDuration: `${(round / PACE / 0.8).toFixed(1)}s` } as CSSProperties // it rests for the first fifth
+  const start: TextOptions = { ...o, a: 'start' }
+  return (
+    <>
+      <clipPath id={clip}><rect x={left - 1} y={y - fitted * 1.2} width={width + 2} height={fitted * 1.7} /></clipPath>
+      <g clipPath={`url(#${clip})`}><g className="roll" key={text} style={style}>{T(left, y, text, fitted, fill, start)}{T(left + round, y, text, fitted, fill, start)}</g></g>
+    </>
+  )
 }
 
 type Stop = [offset: number, colour: string, opacity?: number]

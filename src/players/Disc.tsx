@@ -70,11 +70,11 @@ const Platter = memo(({ t, on }: { t: Theme; on: boolean }) => {
   )
 })
 
-const Labels = memo(({ song, track }: { song: Song; track: string }) => (
+const Labels = memo(({ song, track, roll }: { song: Song; track: string; roll: boolean }) => (
   <>
     <Cover href={song.cover} x={38} y={413} size={122} />
     {T(193, 437, track, 18, DARK, { font: 'pixel', w: 400 })}{R(193, 441, 127, 1, DARK, 0, { opacity: 0.45 })}
-    <Name x={193} y={462} text={song.name} size={22} least={19} width={129} fill={DARK} o={{ font: 'pixel', w: 400 }} />
+    <Name x={193} y={462} text={song.name} size={22} least={19} width={129} fill={DARK} o={{ font: 'pixel', w: 400 }} roll={roll} />
     <Name x={193} y={482} text={song.artists} size={16} width={129} fill={DARK} o={{ font: 'pixel', w: 400 }} />
     {T(295, 526, String(song.year ?? ''), 20, GLOW, { font: 'pixel', w: 400 })}
   </>
@@ -106,12 +106,12 @@ const Buttons = memo(({ t, on, shuffle, repeat }: { t: Theme; on: boolean; shuff
   )
 })
 
-export function Disc({ t, song, on, shuffle, repeat, device, deviceIcon, place }: ArtProps) {
+export function Disc({ t, song, on, shuffle, repeat, device, deviceIcon, place, steady }: ArtProps) {
   return (
     <>
       <Body t={t} device={device} icon={deviceIcon} />
       <Platter t={t} on={on} />
-      <Labels song={song} track={place ? `TR ${String(place.at).padStart(2, '0')}` : 'TRACK'} />
+      <Labels song={song} roll={on && !steady} track={place ? `TR ${String(place.at).padStart(2, '0')}` : 'TRACK'} />
       <Progress t={t} length={song.seconds} />
       <Buttons t={t} on={on} shuffle={shuffle} repeat={repeat} />
     </>

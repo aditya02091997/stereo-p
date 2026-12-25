@@ -21,7 +21,7 @@ const Light = memo(({ t, on }: { t: Theme; on: boolean }) => (
   </>
 ))
 
-const Labels = memo(({ t, song, device, icon }: { t: Theme; song: Song; device: string; icon: IconName }) => (
+const Labels = memo(({ t, song, device, icon, roll }: { t: Theme; song: Song; roll: boolean; device: string; icon: IconName }) => (
   <>
     {glass(20, 52, 44, 44, 22)}{I('down', 42, 75, 24, t.ink)}
     {glass(326, 52, 44, 44, 22)}{dots(t, 348, 74)}
@@ -29,7 +29,7 @@ const Labels = memo(({ t, song, device, icon }: { t: Theme; song: Song; device: 
     <Name x={140} y={79} text={device} size={14} least={12} width={136} fill={t.ink} />
     {times(5, (k) => R(24 + (5 - k) * 3, 130, 342 - (5 - k) * 6, 324 + (5 - k) * 4.5, t.ink, 8, { opacity: 0.06 }))}
     <Cover href={song.cover} x={24} y={112} size={342} />
-    <Name x={24} y={498} text={song.name} size={30} least={21} width={300} fill={t.ink} o={{ w: 700, ls: -0.6 }} />
+    <Name x={24} y={498} text={song.name} size={30} least={21} width={300} fill={t.ink} o={{ w: 700, ls: -0.6 }} roll={roll} />
     <Name x={24} y={524} text={song.artists + (song.year ? ` · ${song.year}` : '')} size={16} width={300} fill={t.ink} o={{ w: 400 }} />
     {glass(334, 480, 40, 40, 20)}{I('external', 354, 500, 20, t.ink)}
     {T(195, 808, 'Music from Spotify', 14, t.ink, { a: 'middle' })}
@@ -66,11 +66,11 @@ const Buttons = memo(({ t, on, shuffle, repeat }: { t: Theme; on: boolean; shuff
   )
 })
 
-export function Touch({ t, song, on, shuffle, repeat, device, deviceIcon }: ArtProps) {
+export function Touch({ t, song, on, shuffle, repeat, device, deviceIcon, steady }: ArtProps) {
   return (
     <>
       <Light t={t} on={on} />
-      <Labels t={t} song={song} device={device} icon={deviceIcon} />
+      <Labels t={t} song={song} roll={on && !steady} device={device} icon={deviceIcon} />
       <Progress t={t} length={song.seconds} on={on} />
       <Buttons t={t} on={on} shuffle={shuffle} repeat={repeat} />
     </>

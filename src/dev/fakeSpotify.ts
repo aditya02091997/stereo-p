@@ -39,6 +39,8 @@ export const awkwardTracks = [
   makeTrack('odd6', "Don't Go Breaking My Heart", ['Elton John', 'Kiki Dee'], '1975-10-04', 275, 'kites'),
   makeTrack('odd7', 'पल पल दिल के पास तुम रहती हो जीवन मीठी प्यास ये कहती हो', ['Kishore Kumar'], '1973', 325, 'ferry'),
   makeTrack('odd8', 'A Very Long Seventies Title That Goes On (Single Version) - Remastered', ['An Artist With A Long Name', 'Another Artist'], '1979', 301, 'cup'),
+  makeTrack('odd9', "They Don't Care About Us (Remastered Version)", ['Michael Jackson'], '1995-06-16', 284, 'lanterns'),
+  makeTrack('odd10', 'कभी अलविदा ना कहना - The Whole Long Title Track (Extended Version)', ['Someone', 'Someone Else'], '2006', 305, 'marine'),
   makeTrack('odd5', 'Señorita Déjà Vu #1 (50%)', ['Beyoncé & Björk'], '1985', 201, 'train'),
 ]
 

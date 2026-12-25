@@ -38,19 +38,19 @@ const Body = memo(({ t, device, icon }: { t: Theme; device: string; icon: IconNa
   )
 })
 
-const Screen = memo(({ song, menu, place }: { song: Song; menu: boolean; place?: string }) =>
+const Screen = memo(({ song, menu, place, roll }: { song: Song; roll: boolean; menu: boolean; place?: string }) =>
   menu ? (
     <>
       {T(195, 136.5, 'Songs', 17, K, { ...F, a: 'middle' })}
       {R(26, 476, 338, 1, '#C3C8CF')}<Cover href={song.cover} x={36} y={484} size={58} />
-      <Name x={104} y={509} text={song.name} size={17} width={250} fill={K} o={F} />
+      <Name x={104} y={509} text={song.name} size={17} width={250} fill={K} o={F} roll={roll} />
       <Name x={104} y={530} text={song.artists} size={15} width={250} fill={GREY} o={{ ...F, w: 400 }} />
     </>
   ) : (
     <>
       {T(195, 136.5, 'Now Playing', 17, K, { ...F, a: 'middle' })}
       <Cover href={song.cover} x={49} y={154} size={292} />
-      <Name x={195} y={472} text={song.name} size={21} least={18} width={316} fill={K} o={{ ...F, w: 700, a: 'middle' }} />
+      <Name x={195} y={472} text={song.name} size={21} least={18} width={316} fill={K} o={{ ...F, w: 700, a: 'middle' }} roll={roll} />
       <Name x={195} y={496} text={song.artists} size={17} least={15} width={250} fill="#33373E" o={{ ...F, a: 'middle', w: 400 }} />
       {T(195, 518, String(song.year ?? ''), 16, GREY, { ...F, a: 'middle', w: 400 })}
       {place ? T(195, 563, place, 15, GREY, { ...F, a: 'middle', w: 400 }) : null}
@@ -83,11 +83,11 @@ function Progress({ length }: { length: number }) {
   )
 }
 
-export function Wheel({ t, song, on, shuffle, repeat, device, deviceIcon, place, menu = false }: ArtProps) {
+export function Wheel({ t, song, on, shuffle, repeat, device, deviceIcon, place, menu = false, steady }: ArtProps) {
   return (
     <>
       <Body t={t} device={device} icon={deviceIcon} />
-      <Screen song={song} menu={menu} place={place?.of ? `${place.at} of ${place.of}` : undefined} />
+      <Screen song={song} roll={on && !steady} menu={menu} place={place?.of ? `${place.at} of ${place.of}` : undefined} />
       <Progress length={song.seconds} />
       <Buttons t={t} on={on} shuffle={shuffle} repeat={repeat} menu={menu} />
     </>
