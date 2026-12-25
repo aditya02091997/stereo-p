@@ -33,7 +33,7 @@ A phone needs an HTTPS address. Vercel builds the app from this folder; `vercel.
 
 Always use the permanent address. Each upload also gets a long one-off address, and Spotify sign-in won't work there.
 
-For a new version, run `npx vercel --prod` again. Phones pick it up the next time the app is opened, sometimes on the second opening. Changing the address, name or icon after she installs can mean installing again.
+The project is connected to GitHub, so every push to `main` puts a new version online. Run `npm test` and `npm run build` before pushing. `npx vercel --prod` still works too. Phones pick it up the next time the app is opened, sometimes on the second opening. Changing the address, name or icon after she installs can mean installing again.
 
 ## Check on her phone, in this order
 
