@@ -2,7 +2,7 @@
 
 A personal music remote for one listener. Spotify plays the sound; this app picks the songs and turns the screen into a player from each song's era. It works on iPhone and Android.
 
-**Live at <https://stereo-p.vercel.app>.** On 24 December 2026 the owner reported that these work with real Spotify: signing in, staying signed in, their music, playing with the phone locked, "Wake up Spotify", and all five players. Still to check: her own phone and account, and whichever of iPhone or Android wasn't used for that test.
+**Live at <https://stereo-p.vercel.app>.** The owner has used it with real Spotify on Android (signing in, all five players, playing with the phone locked, "Wake up Spotify", no internet, the Back button) and has installed it and signed in on an iPhone.
 
 ## Set up on a Mac
 
