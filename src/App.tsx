@@ -2,17 +2,19 @@ import { useCallback, useEffect, useState } from 'react'
 import { completeSignIn, hasAllPermissions, isSignedIn, signOut } from './auth'
 import { artistsOf } from './format'
 import { LEVEL, skipSignInPages, startBack, useBack } from './lib/back'
-import { ERA_NAMES, eraOf, yearOf } from './lib/era'
+import { choice, playerFor } from './lib/choice'
+import { ERA_NAMES, yearOf } from './lib/era'
 import { isApple, useInstalled } from './lib/install'
 import { clearLists } from './lib/lists'
 import { loadFonts } from './lib/text'
 import { hasPickedColour } from './lib/themes'
-import { ColourTiles, Icon, Key, MiniPlayer, Sheet } from './parts'
+import { Icon, MiniPlayer } from './parts'
 import { PlayerScreen } from './players/PlayerScreen'
 import { DeviceSheet } from './screens/DeviceSheet'
 import { Connect, PickColour, Welcome } from './screens/FirstTime'
 import { Offline, Premium, Wake } from './screens/Moments'
 import { Library, OneList, Search, Songs, type OpenList } from './screens/Music'
+import { PlayerSheet } from './screens/PlayerSheet'
 import { usePlayer } from './usePlayer'
 
 type Tab = 'songs' | 'library' | 'search'
@@ -26,7 +28,8 @@ function Main({ onSignedOut, onDisconnect }: { onSignedOut: (message: string) =>
   const [list, setList] = useState<OpenList | null>(null)
   const [query, setQuery] = useState('')
   const [inPlayer, setInPlayer] = useState<boolean | null>(null) // null until Spotify says whether something is playing
-  const [colourOpen, setColourOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const chosen = choice.use()
   const track = playback?.item ?? null
 
   if (inPlayer === null && loaded) setInPlayer(!!track && !!playback?.is_playing)
@@ -42,7 +45,7 @@ function Main({ onSignedOut, onDisconnect }: { onSignedOut: (message: string) =>
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
   }, [screen])
 
-  const common = { player, onSignedOut, onColour: () => setColourOpen(true), onPlaying: () => setInPlayer(true) }
+  const common = { player, onSignedOut, onColour: () => setSheetOpen(true), onPlaying: () => setInPlayer(true) }
   const goTo = (next: Tab) => {
     setTab(next)
     setList(null)
@@ -88,15 +91,9 @@ function Main({ onSignedOut, onDisconnect }: { onSignedOut: (message: string) =>
       {player.error && !player.pickerOpen && (
         <div className="toast" role="alert"><p>{player.error}</p><button type="button" onClick={player.dismissError}>OK</button></div>
       )}
-      {colourOpen && (
-        <Sheet title="Your colour" light onClose={() => setColourOpen(false)}>
-          <p className="q">It changes every player and screen straight away.</p>
-          <ColourTiles save />
-          <Key onClick={() => setColourOpen(false)}>Done</Key>
-        </Sheet>
-      )}
+      {sheetOpen && <PlayerSheet onClose={() => setSheetOpen(false)} />}
       {player.pickerOpen && <DeviceSheet player={player} onDisconnect={onDisconnect} />}
-      <div className="vh" role="status">{track ? `Now playing ${track.name} by ${artistsOf(track)}, ${ERA_NAMES[eraOf(yearOf(track))]}` : ''}</div>
+      <div className="vh" role="status">{track ? `Now playing ${track.name} by ${artistsOf(track)}, ${ERA_NAMES[playerFor(yearOf(track), chosen)]}` : ''}</div>
     </main>
   )
 }

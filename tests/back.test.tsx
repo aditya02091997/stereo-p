@@ -95,7 +95,7 @@ it('two quick presses close two things', async () => {
 it('Back closes only the panel over the player', async () => {
   await open({}, playing(4))
   await waitFor(() => expect(era()).toBe('cd'))
-  await tap('Change colour')
+  await tap('Change player and colour')
   expect(screen.getByRole('dialog')).toBeTruthy()
   await back()
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -109,7 +109,7 @@ it('Back closes only the panel over the player', async () => {
 it('closing a panel on screen leaves no spare step behind', async () => {
   await open({}, playing(4))
   await waitFor(() => expect(era()).toBe('cd'))
-  await tap('Change colour')
+  await tap('Change player and colour')
   await tap('Done')
   expect(steps()).toBe(1)
   await tap('Back to songs')
@@ -119,7 +119,7 @@ it('closing a panel on screen leaves no spare step behind', async () => {
 it('when Android closes the panel itself, the same press closes nothing else', async () => {
   await open({}, playing(4))
   await waitFor(() => expect(era()).toBe('cd'))
-  await tap('Change colour')
+  await tap('Change player and colour')
   fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
   await settle()
   expect(screen.queryByRole('dialog')).toBeNull()

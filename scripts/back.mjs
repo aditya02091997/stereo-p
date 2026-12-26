@@ -29,11 +29,11 @@ async function walk() {
   await page.getByRole('button', { name: /^Play / }).nth(2).click()
   await page.waitForSelector('.stage')
   await page.waitForTimeout(300)
-  await tap(page, 'Change colour')
+  await tap(page, 'Change player and colour')
   check('one step for each thing open', (await steps(page)) === 4, await steps(page))
   await back(page)
   check('Back closes only the panel', !(await page.locator('dialog').count()) && !!(await page.locator('.stage').count()))
-  await tap(page, 'Change colour')
+  await tap(page, 'Change player and colour')
   await page.keyboard.press('Escape') // Chrome's own way of closing a panel, which Android's Back also uses
   await page.waitForTimeout(350)
   check('Chrome closing the panel closes nothing else', !(await page.locator('dialog').count()) && !!(await page.locator('.stage').count()) && (await steps(page)) === 3, await steps(page))

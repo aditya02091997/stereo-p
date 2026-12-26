@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { artistsOf, artOf } from '../format'
 import { LEVEL, useBack } from '../lib/back'
-import { ERA_NAMES, eraOf, yearOf, type Era } from '../lib/era'
+import { choice, playerFor } from '../lib/choice'
+import { ERA_NAMES, yearOf, type Era } from '../lib/era'
 import { position } from '../lib/position'
 import { THEMES, useColour } from '../lib/themes'
 import { Heading, Seek } from '../parts'
@@ -55,7 +56,7 @@ export function PlayerScreen({ player, track, onBack, onColour }: Props) {
   const steady = useSteady()
   const { stage, probe, place } = useStage()
   const year = yearOf(track)
-  const era = eraOf(year)
+  const era = playerFor(year, choice.use())
   const Drawing = ART[era]
   const on = playback.is_playing
   const blocked = playback.actions?.disallows ?? {}
@@ -74,6 +75,7 @@ export function PlayerScreen({ player, track, onBack, onColour }: Props) {
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [selected, setSelected] = useState(0)
   const [queue, setQueue] = useState<Track[] | null>(null)
+  if (menuFor !== null && era !== 'wheel') setMenuFor(null) // so it isn't open when the click wheel comes back
   const menu = era === 'wheel' && menuFor === track.uri
   const songs = listed ? started!.tracks : queue
   const count = songs?.length ?? 0
@@ -197,7 +199,7 @@ export function PlayerScreen({ player, track, onBack, onColour }: Props) {
 
         <button type="button" style={spot('back')} onClick={onBack} aria-label="Back to songs" />
         <button type="button" style={spot('device')} onClick={player.openPicker} aria-label={`Playing on ${name}. Change device`} />
-        <button type="button" style={spot('colour')} onClick={onColour} aria-label="Change colour" />
+        <button type="button" style={spot('colour')} onClick={onColour} aria-label="Change player and colour" />
         {!menu && track.external_urls.spotify && <a style={spot('open')} href={track.external_urls.spotify} target="_blank" rel="noreferrer" aria-label="Open in Spotify" />}
         {era === 'wheel' && (
           <>

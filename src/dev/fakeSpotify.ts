@@ -30,6 +30,8 @@ export const makeTrack = (id: string, name: string, artists: string[], date: str
 })
 
 export const tracks = SONGS.map((s, i) => makeTrack(`fake${i}`, s.n, s.a.split(', '), s.y === null ? null : [`${s.y}`, `${s.y}-05`, `${s.y}-05-20`][i % 3], s.len, s.c))
+/** What the small pictures in the player sheet show. Never real album art. */
+export const sampleTrack = makeTrack('sample', 'Song name', ['Artist'], null, 200, 'sample')
 export const awkwardTracks = [
   makeTrack('odd0', 'लग जा गले', ['Lata Mangeshkar'], '1964', 258, 'saffron'),
   makeTrack('odd1', 'तुझसे नाराज़ नहीं ज़िंदगी, हैरान हूँ मैं (From “Masoom”)', ['Anup Ghoshal', 'R. D. Burman'], '1983-01-01', 330, 'ferry'),

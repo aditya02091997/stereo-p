@@ -1,5 +1,5 @@
 import { SCOPES } from '../auth'
-import { createFakeSpotify, type FakeOptions } from './fakeSpotify'
+import { createFakeSpotify, sampleTrack, type FakeOptions } from './fakeSpotify'
 
 /**
  * Starts the app against the pretend Spotify. Set the scene in the address, for example
@@ -19,6 +19,12 @@ if (params.get('signin') !== 'out') {
 } else localStorage.removeItem('remote.tokens')
 if (params.has('colour')) localStorage.setItem('remote.colour', params.get('colour')!)
 if (params.get('colour') === '') localStorage.removeItem('remote.colour')
+if (params.has('player')) localStorage.setItem('remote.player', params.get('player')!)
+if (params.has('sample')) {
+  // For the small pictures in the player sheet.
+  fake.begin([sampleTrack], 0)
+  Object.assign(fake.state, { device: 'phone', ms: 84_000 })
+}
 if (params.has('song')) {
   const at = Number(params.get('song'))
   fake.begin(fake.all, at)

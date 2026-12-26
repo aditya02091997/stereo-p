@@ -157,7 +157,7 @@ it('all controls share one position in every era', async () => {
   for (const song of [0, 1, 2, 4, 6, 8]) {
     await open({}, playing(song))
     await waitFor(() => expect(era()).toBeTruthy())
-    const names = ['Back to songs', 'Change colour', 'Shuffle', 'Previous song', 'Pause', 'Next song', 'Repeat, off']
+    const names = ['Back to songs', 'Change player and colour', 'Shuffle', 'Previous song', 'Pause', 'Next song', 'Repeat, off']
     places.add(names.map((name) => (screen.getByRole('button', { name }) as HTMLElement).style.cssText).join('|'))
     cleanup()
   }

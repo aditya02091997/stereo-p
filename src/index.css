@@ -94,10 +94,21 @@ dialog.sheet.see::backdrop { background: #0000002e; }
 .tile { position: relative; height: clamp(120px, 27dvh, 226px); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 19px; font-weight: 700; overflow: hidden; }
 .tile .kn { position: absolute; left: 14px; top: 14px; }
 .tile .ck { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
-.sheet .tiles { margin-bottom: 24px; }
-.sheet .tile { height: 124px; }
-.sheet .tile:not(:focus-visible) { outline: 2px solid; outline-offset: -2px; }
-.sheet .tile .kn { width: 52px; height: 52px; }
+.sws { display: grid; grid-template-columns: repeat(4, 1fr); margin: 4px 0 14px; }
+.sws button { display: grid; justify-items: center; gap: 4px; font-size: 15px; font-weight: 600; min-height: 66px; }
+.sws i { width: 44px; height: 44px; border-radius: 50%; border: 2px solid; display: grid; place-items: center; }
+.auto { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 14px; border-radius: 18px; background: var(--light); font-size: 18px; font-weight: 600; line-height: 1.25; }
+.auto .m span { display: block; font-size: 14px; font-weight: 400; color: var(--quiet); }
+.auto[aria-pressed=true] { background: var(--key); color: #fff; }
+.auto[aria-pressed=true] .m span { color: #fff; }
+.or { font-size: 15px; color: var(--quiet); margin: 12px 0 10px; }
+.six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-bottom: 16px; }
+.six button { display: grid; justify-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+.six i { position: relative; width: 74px; height: 160px; border-radius: 13px; background: var(--shell); box-shadow: 0 0 0 2px var(--deep); }
+.six img { display: block; border-radius: 13px; }
+.six [aria-pressed=true] { font-weight: 700; }
+.six [aria-pressed=true] i { box-shadow: 0 0 0 4px var(--key); }
+.six em { position: absolute; right: 5px; top: 5px; width: 28px; height: 28px; border-radius: 50%; background: var(--key); display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
 .dv { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 10px 14px; border-radius: 18px; background: var(--light); font-size: 18px; font-weight: 600; margin-bottom: 10px; }
 .dv .m span { display: block; font-size: 15px; font-weight: 400; color: var(--quiet); }
 .dv[aria-pressed=true] { background: var(--key); color: #fff; }

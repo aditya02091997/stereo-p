@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { artistsOf, artOf, clock } from './format'
 import { LEVEL, useBack } from './lib/back'
+import { choice, playerFor } from './lib/choice'
 import { ERA_NAMES, eraOf, yearOf } from './lib/era'
 import { position, useSeconds } from './lib/position'
 import { keepColour, setColour, THEMES, useColour, type ThemeName } from './lib/themes'
@@ -35,7 +36,7 @@ export const Middle = ({ children, foot }: { children: ReactNode; foot?: ReactNo
 
 export function ColourButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="ib" onClick={onClick} aria-label="Change colour">
+    <button type="button" className="ib" onClick={onClick} aria-label="Change player and colour">
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
         <g stroke="var(--ink)" strokeWidth="1.5">
           <circle cx="8.5" cy="10" r="6" fill="var(--shell)" />
@@ -47,14 +48,15 @@ export function ColourButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export function ColourTiles({ save }: { save: boolean }) {
+/** The first-time screen's big tiles. Nothing is saved until she confirms. */
+export function ColourTiles() {
   const current = useColour()
   return (
     <div className="tiles">
       {(Object.keys(THEMES) as ThemeName[]).map((name) => {
         const t = THEMES[name]
         return (
-          <button type="button" key={name} className="tile" aria-pressed={name === current} onClick={() => setColour(name, save)} style={{ background: t.shell, color: t.ink, boxShadow: `0 5px 0 ${t.deep}`, outlineColor: t.deep }}>
+          <button type="button" key={name} className="tile" aria-pressed={name === current} onClick={() => setColour(name, false)} style={{ background: t.shell, color: t.ink, boxShadow: `0 5px 0 ${t.deep}`, outlineColor: t.deep }}>
             <svg className="kn" width="74" height="74" viewBox="0 0 74 74" aria-hidden="true">
               <circle cx="37" cy="40" r="32" fill={t.keyLip} />
               <circle cx="37" cy="36" r="32" fill={t.key} />
@@ -72,21 +74,21 @@ export { keepColour }
 
 export function SongRow({ track, current, playing, onPlay }: { track: Track; current: boolean; playing: boolean; onPlay: () => void }) {
   const year = yearOf(track)
-  const era = eraOf(year)
+  const chosen = choice.use()
   return (
     <li>
       <button
         type="button"
         className={`row ${current ? 'on' : ''} ${current && !playing ? 'pz' : ''}`}
         onClick={onPlay}
-        aria-label={`Play ${track.name} by ${artistsOf(track)}, ${year ?? 'no date'}, ${ERA_NAMES[era]}${current ? ', playing now' : ''}`}
+        aria-label={`Play ${track.name} by ${artistsOf(track)}, ${year ?? 'no date'}, ${ERA_NAMES[playerFor(year, chosen)]}${current ? ', playing now' : ''}`}
       >
         <Cover src={artOf(track, 150)} size={50} />
         <span className="m">
           <b>{current && <span className="now" aria-hidden="true"><i /><i /><i /></span>}{track.name}</b>
           <span>{track.explicit && <abbr title="Explicit">E</abbr>}{artistsOf(track)}</span>
         </span>
-        <span className="y"><Icon name={era} size={23} />{year ?? 'No date'}</span>
+        <span className="y">{chosen === 'auto' && <Icon name={eraOf(year)} size={23} />}{year ?? 'No date'}</span>
       </button>
     </li>
   )

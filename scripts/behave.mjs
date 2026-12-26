@@ -87,7 +87,7 @@ async function still() {
 async function keys() {
   const page = await open('song=2&at=30')
   await page.waitForSelector('.stage')
-  await page.getByRole('button', { name: 'Change colour' }).focus()
+  await page.getByRole('button', { name: 'Change player and colour' }).focus()
   await page.keyboard.press('Enter')
   await page.waitForTimeout(500)
   let inside = true
@@ -101,7 +101,7 @@ async function keys() {
   check('colour applies and is saved', meta[0] === '#FFBCD1' && meta[1] === 'pink', meta.join(' '))
   await page.keyboard.press('Escape')
   await page.waitForTimeout(200)
-  check('Escape closes it and returns focus', await page.evaluate(() => !document.querySelector('dialog') && document.activeElement?.getAttribute('aria-label') === 'Change colour'))
+  check('Escape closes it and returns focus', await page.evaluate(() => !document.querySelector('dialog') && document.activeElement?.getAttribute('aria-label') === 'Change player and colour'))
   await page.close()
 }
 async function places() {
@@ -111,7 +111,7 @@ async function places() {
       const page = await open(`song=${song}`, view)
       await page.waitForSelector('.stage')
       await settled(page)
-      all.add(await page.evaluate(() => JSON.stringify(['Back to songs', 'Change colour', 'Open in Spotify', 'Shuffle', 'Previous song', 'Pause', 'Next song', 'Repeat, off', 'Position in song'].map((n) => { const r = document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10) }))))
+      all.add(await page.evaluate(() => JSON.stringify(['Back to songs', 'Change player and colour', 'Open in Spotify', 'Shuffle', 'Previous song', 'Pause', 'Next song', 'Repeat, off', 'Position in song'].map((n) => { const r = document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10) }))))
       await page.close()
     }
     check(`controls sit in the same place in all five players at ${view.width}x${view.height}`, all.size === 1, all.size > 1 ? [...all].join('\n') : '')

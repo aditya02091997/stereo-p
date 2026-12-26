@@ -124,7 +124,7 @@ export function PickColour({ onDone }: { onDone: () => void }) {
     <div className="app">
       <div className="body">
         <div style={{ padding: '18px 4px 20px' }}><Heading>Pick your colour</Heading><p style={{ marginTop: 8 }}>You can change it whenever you like.</p></div>
-        <ColourTiles save={false} />
+        <ColourTiles />
       </div>
       <div className="foot" style={{ paddingTop: 12 }}>
         <Key onClick={() => { keepColour(); onDone() }}>Use {THEMES[colour].name.toLowerCase()}</Key>
