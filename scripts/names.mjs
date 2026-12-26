@@ -21,7 +21,7 @@ async function open(query, extra = {}) {
   await page.waitForTimeout(700)
   return page
 }
-const long = { 'CD player': 'awkward=true&song=8', 'CD player, very long': 'awkward=true&song=2', 'click wheel': 'awkward=true&song=9', touchscreen: 'awkward=true&song=4', 'record, fourth line': 'awkward=true&song=7' }
+const long = { 'CD player': 'awkward=true&song=8', 'CD player, very long': 'awkward=true&song=2', 'click wheel': 'awkward=true&song=9', touchscreen: 'awkward=true&song=4', 'record, fourth line': 'awkward=true&song=7&player=turntable' }
 const jobs = Object.entries(long).map(async ([name, query]) => {
   const page = await open(query)
   const first = await look(page)
@@ -37,6 +37,7 @@ const jobs = Object.entries(long).map(async ([name, query]) => {
 jobs.push((async () => { const page = await open('song=4'); check('a name that fits stays still', (await look(page)) === null); await page.close() })())
 jobs.push((async () => { const page = await open('awkward=true&song=8&paused'); check('paused: still, and ends in …', (await look(page)) === null && (await page.locator('.stage .art').textContent()).includes('…')); await page.close() })())
 jobs.push((async () => { const page = await open('awkward=true&song=8', { reducedMotion: 'reduce' }); check('reduced motion: still, and ends in …', (await look(page)) === null && (await page.locator('.stage .art').textContent()).includes('…')); await page.close() })())
+jobs.push((async () => { const page = await open('awkward=true&song=7'); check('radio: a long name ends in …, clear of the year', (await look(page)) === null && await page.evaluate(() => { const all = [...document.querySelectorAll('.stage .art text')], year = all.find((t) => t.textContent === '1979').getBBox(); return all.filter((t) => t.textContent.endsWith('…')).length === 2 && all.every((t) => { const b = t.getBBox(); return t.textContent === '1979' || b.x + b.width <= year.x || b.y + b.height <= year.y + 4 || b.y >= year.y + year.height }) })); await page.close() })())
 for (const result of await Promise.allSettled(jobs)) if (result.status === 'rejected') check('finished', false, String(result.reason).slice(0, 300))
 await browser.close()
 process.exit(failed ? 1 : 0)

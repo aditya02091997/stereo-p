@@ -2,7 +2,9 @@
 
 A personal music remote for one listener. Spotify plays the sound; this app picks the songs and turns the screen into a player from each song's era. It works on iPhone and Android.
 
-**Live at <https://stereo-p.vercel.app>.** The owner has used it with real Spotify on Android (signing in, all five players, playing with the phone locked, "Wake up Spotify", no internet, the Back button) and has installed it and signed in on an iPhone.
+**Live at <https://stereo-p.vercel.app>.** The owner has used it with real Spotify on Android (signing in, the five players of version 1, playing with the phone locked, "Wake up Spotify", no internet, the Back button) and has installed it and signed in on an iPhone.
+
+Version 1.1 adds a transistor radio for the 1970s, new years for each era, and a choice of one player for every song. It has been tested with the pretend Spotify only.
 
 ## Set up on a Mac
 
@@ -42,7 +44,8 @@ The project is connected to GitHub, so every push to `main` puts a new version o
 3. Close the app fully, open it again, and check she is still signed in and her colour is kept.
 4. Her most played songs, playlists and liked songs appear.
 5. Close Spotify completely, tap a song here, follow "Wake up Spotify", come back, and check that her song starts by itself.
-6. Play one song from each era: before 1980, the 80s, the 90s, the 2000s, and after 2010. Try every button in each.
+6. Play one song from each era: up to 1969, the 70s, the 80s, the 90s, 2000 to 2015, and 2016 onwards. Try every button in each, and the radio's FM and AM switch.
+   Then tap the three coloured dots, keep one player for every song, close the app fully and open it again. The player should still be there. Go back to **Match the song**.
 7. On the click-wheel player, circle the wheel with a finger, both with the song menu open and closed.
 8. Try all four colours, and check nothing sits under the notch or the home bar.
 9. Skip songs inside Spotify. This app can take up to 10 seconds to notice.
@@ -54,7 +57,7 @@ The project is connected to GitHub, so every push to `main` puts a new version o
 
 - Songs on remasters and compilations show the later release's year, so some get a newer player.
 - Spotify hides a phone when its app has been idle. That is what "Wake up Spotify" is for.
-- Only her sign-in and colour choice are saved on the phone. Songs and lists are kept in memory for one visit.
+- Only her sign-in, colour, player and radio band are saved on the phone. Songs and lists are kept in memory for one visit.
 - Before sharing this publicly, review Spotify's design rules and logo requirements.
 
 ## For development
@@ -68,6 +71,8 @@ The project is connected to GitHub, so every push to `main` puts a new version o
 | `node scripts/shots.mjs shots` | Every player in every colour, beside the prototype (needs `dev:fake` running) |
 | `node scripts/screens.mjs shots` | Every other screen (needs `dev:fake` running) |
 | `node scripts/behave.mjs` | Gestures, focus and movement (needs `dev:fake` running) |
+| `node scripts/motion.mjs` | Moving parts never jump (needs `dev:fake` running) |
+| `node scripts/pictures.mjs` | Redraws the small pictures in the player sheet. Run it after changing a player's drawing (needs `dev:fake` running) |
 | `node scripts/names.mjs` | Long song names roll sideways (needs `dev:fake` running) |
 | `node scripts/back.mjs` | The Back button (needs `dev:fake` running). Add `signin <address>` to check Back after sign-in on a preview |
 | `node scripts/offline.mjs <address>` | Offline and install checks on a running `npx vite preview --port 4173` |
@@ -76,8 +81,8 @@ The scripts use the Chrome already on this Mac.
 
 - `src/app-info.ts` the app's name, in one place
 - `src/auth.ts`, `src/spotify.ts`, `src/usePlayer.ts` sign-in, requests, playback
-- `src/lib/` eras, colours, lists, song position, installing, text fitting
-- `src/players/` the five drawings and the one shared set of controls
+- `src/lib/` eras, her choice of player, colours, lists, song position, installing, text fitting
+- `src/players/` the six drawings and the one shared set of controls
 - `src/screens/` everything else she sees
 - `src/dev/` the pretend Spotify, left out of real builds
 - `build/` the manifest and service worker

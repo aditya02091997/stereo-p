@@ -22,14 +22,16 @@ A phone-first PWA that controls the listener's own Spotify app and turns the scr
 | `node scripts/behave.mjs` | Gestures, focus, control positions |
 | `node scripts/back.mjs` | The phone's Back button |
 | `node scripts/names.mjs` | Long song names roll sideways |
+| `node scripts/motion.mjs` | Moving parts, measured on every frame: no jumps, no gaps in the level lights, still when paused |
+| `node scripts/pictures.mjs` | Redraws the small pictures in the player sheet, in `public/players`. **Run it after changing a player's drawing** |
 | `node scripts/screens.mjs <folder> [filter]` | Screenshots of the other screens, checked for problems |
-| `node scripts/shots.mjs <folder> [filter]` | Every player in every colour beside the prototype. Needs `../design` |
+| `node scripts/shots.mjs <folder> [filter]` | Every player in every colour beside the prototype. Needs `../V1.1/release-1.1/design` |
 | `node scripts/offline.mjs <address>` | Service worker, offline, install. Needs a real build |
 | `node scripts/back.mjs signin <address>` | Sign-in and Back, with stand-ins for Spotify's pages. Needs a real build |
 
 - The scripts use the Chrome installed on the computer. All but the last two need `dev:fake` running on port 5173.
 - For those last two, run `npx vite preview --port 4173` on a build that has a Client ID (any placeholder works), or give the live address.
-- Set a scene in the `dev:fake` address: `song=4&at=80&colour=pink`, `paused`, `devices=none|many`, `premium=false`, `history=little|none`, `signin=out|old`, `broken=true`, `slow=<ms>`, and `awkward=true` for long, Hindi and mixed-script titles.
+- Set a scene in the `dev:fake` address: `song=4&at=80&colour=pink`, `player=cassette`, `band=AM`, `paused`, `devices=none|many`, `premium=false`, `history=little|none`, `signin=out|old`, `broken=true`, `slow=<ms>`, and `awkward=true` for long, Hindi and mixed-script titles.
 
 ## Architecture
 
@@ -40,12 +42,14 @@ React 19, TypeScript, Vite. No server, no router, no state library. The browser 
 - `src/spotify.ts`: every Spotify request, and errors turned into plain messages. `ApiError.kind` is `no-device` or `premium`.
 - `src/auth.ts`: PKCE sign-in and token refresh, one refresh at a time across tabs.
 - `src/lib/`
-  - `era.ts`: release year to player. Before 1980 turntable, 80s cassette, 90s CD, 2000s click wheel, 2010 on or unknown touchscreen.
+  - `era.ts`: release year to era. Up to 1969 turntable, 70s radio, 80s cassette, 90s CD, 2000 to 2015 click wheel, 2016 on or unknown touchscreen. The years are only here.
+  - `choice.ts`: the player she keeps for every song, or `auto`. **`playerFor` decides which player shows.** Only the era icons in lists use `eraOf` directly.
+  - `band.ts`: the radio's FM or AM dial. `saved.ts`: how both are kept on the phone.
   - `position.ts`: the song's position, kept outside React so only moving parts redraw.
   - `back.ts`: the Back button. One browser history step per open layer.
   - `lists.ts`: lists loaded page by page, in memory only.
   - `themes.ts` colours, `text.ts` fonts and measuring, `install.ts` installing and the service worker.
-- `src/players/`: `PlayerScreen.tsx` holds the one set of real controls. `Turntable`, `Cassette`, `Disc`, `Wheel` and `Touch` only draw SVG. `types.ts` has the shared positions, `draw.tsx` the drawing helpers.
+- `src/players/`: `PlayerScreen.tsx` holds the one set of real controls. `Turntable`, `Radio`, `Cassette`, `Disc`, `Wheel` and `Touch` only draw SVG. `types.ts` has the shared positions, `draw.tsx` the drawing helpers.
 - `src/screens/`: everything else she sees. `src/parts.tsx`: shared pieces such as `Sheet`, `Key` and `SongRow`.
 - `src/dev/`: the pretend Spotify. Real builds must not contain it.
 - `build/pwa.ts`: writes the manifest, and `sw.js` with an exact list of the app's files.
@@ -54,7 +58,7 @@ React 19, TypeScript, Vite. No server, no router, no state library. The browser 
 
 - **Real controls over a drawing.** The SVG is hidden from screen readers. Buttons are ordinary HTML placed from `POS` and `SIZE`, in the same place in every era.
 - **Drawn at 390×844 and scaled as a whole** (`fit.ts`), starting below the notch. Backgrounds extend past the edges.
-- **Nothing from Spotify is stored on the phone.** `localStorage` holds sign-in, colour and the "keep using the browser" choice. `sessionStorage` holds only a history step count. The service worker saves only the app's own files.
+- **Nothing from Spotify is stored on the phone.** `localStorage` holds sign-in, colour, player, radio band and the "keep using the browser" choice. `sessionStorage` holds only a history step count. The service worker saves only the app's own files.
 - **Sign-in details wait in `localStorage`,** because iPhones can lose `sessionStorage` on the way to Spotify and back.
 - **The address never changes between screens,** because Spotify needs an exact redirect match. `back.ts` uses history state instead.
 - **After sign-in, `back.ts` skips Spotify's pages,** except on Apple devices, which stay where they are.
@@ -66,7 +70,7 @@ React 19, TypeScript, Vite. No server, no router, no state library. The browser 
 - **Moving parts run only while music plays,** and stay still with reduced motion. Pass `steady` and `on`, and use the `still` class or the `roll` prop.
 - **Don't redraw a whole player each second.** Keep static parts in `memo`, and call `useSeconds()` only in the part that moves.
 - **Covers stay whole and square:** no cropping, spinning, recolouring or covering, and corners of 4px or less.
-- **Any title can be long or in any script.** Draw names with `Name` (add `roll` for song names) or `LcdTitle`, never bare `T`. Split text with `lettersOf`, not by character.
+- **Any title can be long or in any script.** Draw names with `Name` (add `roll` for song names, except on the radio, where they end in …) or `LcdTitle`, never bare `T`. Split text with `lettersOf`, not by character.
 - **A new screen, panel or menu needs a `useBack` layer** at the right `LEVEL`. `Sheet` adds its own.
 - Text on screen is short and plain, with curly apostrophes (’). Errors say what to do next. The app's name comes from `app-info.ts`.
 - Use the darker ink for text on deep colours; the quiet colour is too faint there.

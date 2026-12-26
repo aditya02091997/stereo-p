@@ -107,17 +107,57 @@ async function keys() {
 async function places() {
   for (const view of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
     const all = new Set()
-    for (const song of [0, 2, 4, 6, 8]) {
+    for (const song of [0, 1, 2, 4, 6, 8]) {
       const page = await open(`song=${song}`, view)
       await page.waitForSelector('.stage')
       await settled(page)
       all.add(await page.evaluate(() => JSON.stringify(['Back to songs', 'Change player and colour', 'Open in Spotify', 'Shuffle', 'Previous song', 'Pause', 'Next song', 'Repeat, off', 'Position in song'].map((n) => { const r = document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10) }))))
       await page.close()
     }
-    check(`controls sit in the same place in all five players at ${view.width}x${view.height}`, all.size === 1, all.size > 1 ? [...all].join('\n') : '')
+    check(`controls sit in the same place in all six players at ${view.width}x${view.height}`, all.size === 1, all.size > 1 ? [...all].join('\n') : '')
   }
 }
-const results = await Promise.allSettled([wheel(), slider(), still(), keys(), places()])
+async function radio() {
+  const page = await open('song=1&at=60')
+  await page.waitForSelector('.stage')
+  await settled(page)
+  const place = await page.getByRole('button', { name: /^Radio band/ }).evaluate((b) => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight].join())
+  check('the band switch is where the drawing has it', place === '208,448,88,48', place)
+  const before = await state(page)
+  await page.getByRole('button', { name: 'Radio band, FM. Switch to AM' }).focus()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(300)
+  const after = await state(page)
+  check('it works from the keyboard, and the song carries on', (await page.getByRole('button', { name: 'Radio band, AM. Switch to FM' }).count()) === 1 && after.at === before.at && after.playing && after.ms >= before.ms && (await seeks(page)) === 0)
+  const cover = await page.evaluate(() => {
+    const image = document.querySelector('.art image'), box = image.getBoundingClientRect()
+    const later = [...document.querySelectorAll('.art *')].filter((e) => image.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING && !e.closest('defs, clipPath') && e.getBBox && e.childElementCount === 0)
+    const over = later.filter((e) => { const b = e.getBoundingClientRect(); return b.left < box.right - 1 && b.right > box.left + 1 && b.top < box.bottom - 1 && b.bottom > box.top + 1 })
+    return { square: Math.abs(box.width - box.height) < 0.1, over: over.length }
+  })
+  check('the radio’s cover is square with nothing over it', cover.square && cover.over === 0, JSON.stringify(cover))
+  await page.close()
+}
+async function picker() {
+  const page = await open('song=8')
+  await page.waitForSelector('.stage')
+  await settled(page)
+  const ms = await page.evaluate(async () => {
+    const from = performance.now()
+    document.querySelector('[aria-label="Change player and colour"]').click()
+    while (document.querySelectorAll('.six img').length < 6) await new Promise(requestAnimationFrame)
+    await Promise.all([...document.querySelectorAll('.six img')].map((image) => image.decode()))
+    return performance.now() - from
+  })
+  check('the player sheet opens quickly, pictures and all', ms < 300, `${Math.round(ms)} ms`)
+  await page.getByRole('button', { name: 'Click-wheel player for every song' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.waitForTimeout(300)
+  await circle(page, 0.5, Math.PI / 4)
+  check('the wheel gesture works for a 2021 song', (await seeks(page)) === 1)
+  await page.close()
+}
+const results = await Promise.allSettled([wheel(), slider(), still(), keys(), places(), radio(), picker()])
 for (const r of results) if (r.status === 'rejected') check('ran', false, String(r.reason).slice(0, 400))
 await browser.close()
 process.exitCode = failed ? 1 : 0
