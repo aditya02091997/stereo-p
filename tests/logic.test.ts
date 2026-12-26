@@ -46,6 +46,10 @@ describe('colours', () => {
       expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5)
     }
   })
+  it.each([
+    ['song name', '#FFFFFF', '#141518'], ['artist', '#F3F1E8', '#141518'], ['year', '#FFE2A0', '#141518'], ['year, paused', '#8C8470', '#141518'], ['AM numbers', '#FFC56B', '#141518'],
+    ['meter', '#141518', '#FFF3D2'], ['meter, paused', '#141518', '#CFC8B4'], ['lettering', '#3C3F45', '#D3D6DA'],
+  ])('the radio’s %s is readable', (_, text, behind) => expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5))
 })
 
 describe('fitting the player to the screen', () => {

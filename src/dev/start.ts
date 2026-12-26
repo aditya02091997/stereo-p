@@ -20,6 +20,7 @@ if (params.get('signin') !== 'out') {
 if (params.has('colour')) localStorage.setItem('remote.colour', params.get('colour')!)
 if (params.get('colour') === '') localStorage.removeItem('remote.colour')
 if (params.has('player')) localStorage.setItem('remote.player', params.get('player')!)
+if (params.has('band')) localStorage.setItem('remote.band', params.get('band')!)
 if (params.has('sample')) {
   // For the small pictures in the player sheet.
   fake.begin([sampleTrack], 0)

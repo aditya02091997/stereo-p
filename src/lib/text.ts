@@ -7,6 +7,7 @@ export const FONTS = {
   serif: `Shrikhand, ${BODY}`,
   hand: `Caveat, ${BODY}`,
   pixel: `VT323, ${BODY}`,
+  radio: `Archivo, ${BODY}`,
   screen: `'Source Sans 3', system-ui, 'Noto Sans Devanagari', sans-serif`,
 }
 export type Font = keyof typeof FONTS
@@ -20,7 +21,7 @@ let ready = 0
 const listeners = new Set<() => void>()
 /** Text is measured again once the display fonts arrive. */
 export function loadFonts() {
-  const wanted = ['600 20px "Familjen Grotesk Variable"', '700 20px "Familjen Grotesk Variable"', '20px Shrikhand', '700 20px Caveat', '20px VT323', '400 20px "Source Sans 3"', '600 20px "Source Sans 3"', '700 20px "Source Sans 3"']
+  const wanted = ['600 20px "Familjen Grotesk Variable"', '700 20px "Familjen Grotesk Variable"', '20px Shrikhand', '700 20px Caveat', '20px VT323', '600 20px Archivo', '700 20px Archivo', '400 20px "Source Sans 3"', '600 20px "Source Sans 3"', '700 20px "Source Sans 3"']
   void Promise.all(wanted.map((font) => document.fonts?.load(font))).then(() => {
     ready++
     listeners.forEach((listener) => listener())

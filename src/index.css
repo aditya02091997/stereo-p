@@ -1,4 +1,6 @@
 /* Ported from design/source/app.css. Colours are set by src/lib/themes.ts. */
+@font-face { font-family: Archivo; font-weight: 600; font-display: swap; src: url('./fonts/archivo-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: Archivo; font-weight: 700; font-display: swap; src: url('./fonts/archivo-latin-700-normal.woff2') format('woff2'); }
 :root { color-scheme: light; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html, body, #root { height: 100%; }
@@ -162,11 +164,15 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .lvl { animation: lvl .7s steps(2) infinite alternate; }
 .aura { animation: aura 9s ease-in-out infinite alternate; transform-origin: 195px 422px; }
 .arm { transition: transform .6s ease-out; }
+.slip { transition: transform .18s ease-out; }
+.ndl { animation: ndl 7s linear infinite; }
 .still { animation-play-state: paused; }
 .roll { animation: roll linear infinite; }
 @keyframes roll { 0%, 20% { transform: none; } to { transform: translateX(var(--round)); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes bar { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+/* A slow drift with small wobbles. It ends where it starts, so the repeat can't be seen. */
+@keyframes ndl { 0.00% { transform: rotate(3.82deg); } 2.08% { transform: rotate(4.12deg); } 4.17% { transform: rotate(3.78deg); } 6.25% { transform: rotate(3.20deg); } 8.33% { transform: rotate(2.78deg); } 10.42% { transform: rotate(2.72deg); } 12.50% { transform: rotate(3.00deg); } 14.58% { transform: rotate(3.42deg); } 16.67% { transform: rotate(3.70deg); } 18.75% { transform: rotate(3.68deg); } 20.83% { transform: rotate(3.39deg); } 22.92% { transform: rotate(3.03deg); } 25.00% { transform: rotate(2.94deg); } 27.08% { transform: rotate(3.39deg); } 29.17% { transform: rotate(4.46deg); } 31.25% { transform: rotate(5.96deg); } 33.33% { transform: rotate(7.46deg); } 35.42% { transform: rotate(8.42deg); } 37.50% { transform: rotate(8.40deg); } 39.58% { transform: rotate(7.22deg); } 41.67% { transform: rotate(5.02deg); } 43.75% { transform: rotate(2.26deg); } 45.83% { transform: rotate(-0.46deg); } 47.92% { transform: rotate(-2.59deg); } 50.00% { transform: rotate(-3.82deg); } 52.08% { transform: rotate(-4.12deg); } 54.17% { transform: rotate(-3.78deg); } 56.25% { transform: rotate(-3.20deg); } 58.33% { transform: rotate(-2.78deg); } 60.42% { transform: rotate(-2.72deg); } 62.50% { transform: rotate(-3.00deg); } 64.58% { transform: rotate(-3.42deg); } 66.67% { transform: rotate(-3.70deg); } 68.75% { transform: rotate(-3.68deg); } 70.83% { transform: rotate(-3.39deg); } 72.92% { transform: rotate(-3.03deg); } 75.00% { transform: rotate(-2.94deg); } 77.08% { transform: rotate(-3.39deg); } 79.17% { transform: rotate(-4.46deg); } 81.25% { transform: rotate(-5.96deg); } 83.33% { transform: rotate(-7.46deg); } 85.42% { transform: rotate(-8.42deg); } 87.50% { transform: rotate(-8.40deg); } 89.58% { transform: rotate(-7.22deg); } 91.67% { transform: rotate(-5.02deg); } 93.75% { transform: rotate(-2.26deg); } 95.83% { transform: rotate(0.46deg); } 97.92% { transform: rotate(2.59deg); } 100.00% { transform: rotate(3.82deg); } }
 @keyframes lvl { to { opacity: .25; } }
 @keyframes aura { to { transform: rotate(14deg) scale(1.1); } }
 @keyframes up { from { transform: translateY(100%); } }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { artistsOf, artOf } from '../format'
 import { LEVEL, useBack } from '../lib/back'
+import { band } from '../lib/band'
 import { choice, playerFor } from '../lib/choice'
 import { ERA_NAMES, yearOf, type Era } from '../lib/era'
 import { position } from '../lib/position'
@@ -12,13 +13,14 @@ import { Cassette } from './Cassette'
 import { Disc } from './Disc'
 import type { IconName } from './draw'
 import { fit } from './fit'
+import { Radio } from './Radio'
 import { SongMenu } from './SongMenu'
 import { Touch } from './Touch'
 import { Turntable } from './Turntable'
 import { POS, SIZE, type Art, type Song } from './types'
 import { Wheel } from './Wheel'
 
-const ART: Record<Era, Art> = { turntable: Turntable, radio: Turntable, cassette: Cassette, cd: Disc, wheel: Wheel, modern: Touch }
+const ART: Record<Era, Art> = { turntable: Turntable, radio: Radio, cassette: Cassette, cd: Disc, wheel: Wheel, modern: Touch }
 function useStage() {
   const stage = useRef<HTMLDivElement>(null)
   const probe = useRef<HTMLDivElement>(null)
@@ -58,6 +60,8 @@ export function PlayerScreen({ player, track, onBack, onColour }: Props) {
   const year = yearOf(track)
   const era = playerFor(year, choice.use())
   const Drawing = ART[era]
+  const dial = band.use()
+  const otherDial = dial === 'FM' ? 'AM' : 'FM'
   const on = playback.is_playing
   const blocked = playback.actions?.disallows ?? {}
   const repeat = playback.repeat_state
@@ -187,7 +191,7 @@ export function PlayerScreen({ player, track, onBack, onColour }: Props) {
         <svg className="art" viewBox="0 0 390 844" aria-hidden="true">
           <Drawing
             t={theme} song={song} on={on} shuffle={playback.shuffle_state} repeat={repeat !== 'off'}
-            device={on ? `Playing on ${name}` : name} deviceName={name} deviceIcon={deviceIcon(type)} place={listed} menu={menu} steady={steady}
+            device={on ? `Playing on ${name}` : name} deviceName={name} deviceIcon={deviceIcon(type)} place={listed} menu={menu} band={dial} steady={steady}
           />
           {repeat === 'track' && (
             <>
@@ -201,6 +205,7 @@ export function PlayerScreen({ player, track, onBack, onColour }: Props) {
         <button type="button" style={spot('device')} onClick={player.openPicker} aria-label={`Playing on ${name}. Change device`} />
         <button type="button" style={spot('colour')} onClick={onColour} aria-label="Change player and colour" />
         {!menu && track.external_urls.spotify && <a style={spot('open')} href={track.external_urls.spotify} target="_blank" rel="noreferrer" aria-label="Open in Spotify" />}
+        {era === 'radio' && <button type="button" style={spot('band')} onClick={() => band.set(otherDial)} aria-label={`Radio band, ${dial}. Switch to ${otherDial}`} />}
         {era === 'wheel' && (
           <>
             <div className="ring" ref={ring} style={{ left: 195, top: 706, width: 200, height: 200 }} />

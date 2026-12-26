@@ -155,3 +155,36 @@ it('a song with no date matches the touchscreen', async () => {
   await shows('modern')
   await act(async () => {})
 })
+
+describe('the radio’s FM and AM switch', () => {
+  const words = () => document.querySelector('.stage .art')!.textContent!
+  it('changes only the dial, and is remembered', async () => {
+    const fake = await open((f) => { playing(1)(f); f.state.ms = 60_000 })
+    await shows('radio')
+    expect(words()).toContain('FM MHz')
+    expect(words()).toContain('104')
+    const [sent, song] = [fake.requests.filter((r) => r.method !== 'GET').length, fake.state.at]
+    tap('Radio band, FM. Switch to AM')
+    expect(words()).toContain('AM kHz')
+    expect(words()).toContain('1300')
+    expect(words()).not.toContain('FM MHz')
+    expect(fake.requests.filter((r) => r.method !== 'GET')).toHaveLength(sent)
+    expect([fake.state.at, fake.state.playing]).toEqual([song, true])
+    await open(playing(1))
+    await shows('radio')
+    expect(screen.getByRole('button', { name: 'Radio band, AM. Switch to FM' })).toBeTruthy()
+  })
+  it('treats an unknown saved band as FM, and appears only on the radio', async () => {
+    localStorage.setItem('remote.band', 'LW')
+    await open(playing(1))
+    await shows('radio')
+    expect(screen.getByRole('button', { name: /Radio band, FM/ })).toBeTruthy()
+    fireEvent.click(within(picker()).getByRole('button', { name: 'Turntable for every song' }))
+    expect(screen.queryByRole('button', { name: /Radio band/ })).toBeNull()
+  })
+  it('shows no real brand', async () => {
+    await open(playing(1))
+    await shows('radio')
+    expect(document.querySelector('.stage')!.innerHTML).not.toMatch(/sony|panasonic|philips|TR-?\d/i)
+  })
+})
