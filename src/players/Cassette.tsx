@@ -89,9 +89,13 @@ const Moving = memo(({ on }: { on: boolean }) => (
     {P('M60 222h70l-70 166H34V230a8 8 0 0 1 8-8z', 'url(#cs-win)')}{P('M150 222h22l-70 166H80z', 'url(#cs-win)')}
     {on ? P('M238 171v12l10-6z', SEG) : P('M238 171h3.5v12H238zM244.5 171h3.5v12h-3.5z', SEG)}
     {T(254, 183, on ? 'PLAY' : 'PAUSE', 18, SEG, { font: 'pixel', w: 400 })}
-    {each([9, 7], (lit, r) => times(12, (i) =>
-      R(198 + i * 13.2, 435 + r * 17, 10.5, 9, on && i < lit ? (i > 9 ? '#FF4B3A' : i > 7 ? '#FFC23A' : '#7BE06A') : '#35353A', 1.5,
-        on && i > 4 && i < lit ? { className: 'lvl', style: { animationDelay: `-${(i * 0.13 + r * 0.3).toFixed(2)}s` } } : {})))}
+    {/* Each row shares one level, and every light below it is on, so the row always fills from the left. */}
+    {each([9, 7], (level, r) => times(12, (i) => {
+      const [x, y] = [198 + i * 13.2, 435 + r * 17]
+      return G(R(x, y, 10.5, 9, '#35353A', 1.5), on ? R(x, y, 10.5, 9, i > 9 ? '#FF4B3A' : i > 7 ? '#FFC23A' : '#7BE06A', 1.5, {
+        className: 'lit', opacity: i < level ? 1 : 0, style: i > 3 ? { animationName: `lv${i}`, animationDelay: `-${(r * 0.13).toFixed(2)}s` } : undefined,
+      }) : null)
+    }))}
   </>
 ))
 

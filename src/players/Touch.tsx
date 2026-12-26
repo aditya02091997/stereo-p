@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type CSSProperties } from 'react'
 import { clock } from '../format'
 import { useSeconds } from '../lib/position'
 import { mix, type Theme } from '../lib/themes'
@@ -44,9 +44,10 @@ function Progress({ t, length, on }: { t: Theme; length: number; on: boolean }) 
       {times(58, (i) => {
         const h = 6 + 26 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21 + 0.6)) + 4 * (i % 3)
         const played = i / 57 <= f
-        const pulsing = played && on && i / 57 > f - 0.12
+        const pulsing = i / 57 > f - 0.12
+        const near = played && on && i / 57 > f - 0.12 - 3 / 57 // a few bars more, which are settling
         return R(24 + i * 5.93, 578 - h / 2, 3.6, h, t.ink, 1.8,
-          pulsing ? { className: 'bar', style: { transformOrigin: '0 578px', animationDelay: `-${((i * 0.11) % 1).toFixed(2)}s` } } : played ? {} : { opacity: 0.26 })
+          near ? { className: 'wave', style: { '--swell': pulsing ? 1 : 0, transformOrigin: '0 578px', animationDelay: `-${((i * 0.11) % 1).toFixed(2)}s` } as CSSProperties } : played ? {} : { opacity: 0.26 })
       })}
       <g transform={`translate(${(24 + 342 * f).toFixed(1)} 578)`}>{R(-2, -22, 4, 44, t.ink, 2)}</g>
       {T(24, 618, clock(s * 1000), 14, t.ink)}{T(366, 618, clock(length * 1000), 14, t.ink, { a: 'end' })}

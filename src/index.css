@@ -161,7 +161,8 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 
 .spin { animation: spin linear infinite; }
 .bar { animation: bar .9s ease-in-out infinite alternate; }
-.lvl { animation: lvl .7s steps(2) infinite alternate; }
+.lit { animation: 3.12s step-end infinite; }
+.wave { animation: wave .9s ease-in-out infinite alternate; transition: --swell .6s; }
 .aura { animation: aura 9s ease-in-out infinite alternate; transform-origin: 195px 422px; }
 .arm { transition: transform .6s ease-out; }
 .slip { transition: transform .18s ease-out; }
@@ -173,7 +174,18 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 @keyframes bar { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
 /* A slow drift with small wobbles. It ends where it starts, so the repeat can't be seen. */
 @keyframes ndl { 0.00% { transform: rotate(3.82deg); } 2.08% { transform: rotate(4.12deg); } 4.17% { transform: rotate(3.78deg); } 6.25% { transform: rotate(3.20deg); } 8.33% { transform: rotate(2.78deg); } 10.42% { transform: rotate(2.72deg); } 12.50% { transform: rotate(3.00deg); } 14.58% { transform: rotate(3.42deg); } 16.67% { transform: rotate(3.70deg); } 18.75% { transform: rotate(3.68deg); } 20.83% { transform: rotate(3.39deg); } 22.92% { transform: rotate(3.03deg); } 25.00% { transform: rotate(2.94deg); } 27.08% { transform: rotate(3.39deg); } 29.17% { transform: rotate(4.46deg); } 31.25% { transform: rotate(5.96deg); } 33.33% { transform: rotate(7.46deg); } 35.42% { transform: rotate(8.42deg); } 37.50% { transform: rotate(8.40deg); } 39.58% { transform: rotate(7.22deg); } 41.67% { transform: rotate(5.02deg); } 43.75% { transform: rotate(2.26deg); } 45.83% { transform: rotate(-0.46deg); } 47.92% { transform: rotate(-2.59deg); } 50.00% { transform: rotate(-3.82deg); } 52.08% { transform: rotate(-4.12deg); } 54.17% { transform: rotate(-3.78deg); } 56.25% { transform: rotate(-3.20deg); } 58.33% { transform: rotate(-2.78deg); } 60.42% { transform: rotate(-2.72deg); } 62.50% { transform: rotate(-3.00deg); } 64.58% { transform: rotate(-3.42deg); } 66.67% { transform: rotate(-3.70deg); } 68.75% { transform: rotate(-3.68deg); } 70.83% { transform: rotate(-3.39deg); } 72.92% { transform: rotate(-3.03deg); } 75.00% { transform: rotate(-2.94deg); } 77.08% { transform: rotate(-3.39deg); } 79.17% { transform: rotate(-4.46deg); } 81.25% { transform: rotate(-5.96deg); } 83.33% { transform: rotate(-7.46deg); } 85.42% { transform: rotate(-8.42deg); } 87.50% { transform: rotate(-8.40deg); } 89.58% { transform: rotate(-7.22deg); } 91.67% { transform: rotate(-5.02deg); } 93.75% { transform: rotate(-2.26deg); } 95.83% { transform: rotate(0.46deg); } 97.92% { transform: rotate(2.59deg); } 100.00% { transform: rotate(3.82deg); } }
-@keyframes lvl { to { opacity: .25; } }
+/* The cassette's level lights, one pattern for each light that can change. */
+@keyframes lv4 { 0% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes lv5 { 0% { opacity: 1; } 45.833% { opacity: 0; } 50% { opacity: 1; } 95.833% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes lv6 { 0% { opacity: 0; } 4.167% { opacity: 1; } 16.667% { opacity: 0; } 20.833% { opacity: 1; } 41.667% { opacity: 0; } 50% { opacity: 1; } 95.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lv7 { 0% { opacity: 0; } 4.167% { opacity: 1; } 12.5% { opacity: 0; } 20.833% { opacity: 1; } 37.5% { opacity: 0; } 54.167% { opacity: 1; } 79.167% { opacity: 0; } 83.333% { opacity: 1; } 91.667% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lv8 { 0% { opacity: 0; } 4.167% { opacity: 1; } 8.333% { opacity: 0; } 25% { opacity: 1; } 33.333% { opacity: 0; } 54.167% { opacity: 1; } 75% { opacity: 0; } 83.333% { opacity: 1; } 87.5% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lv9 { 0% { opacity: 0; } 25% { opacity: 1; } 29.167% { opacity: 0; } 58.333% { opacity: 1; } 70.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lv10 { 0% { opacity: 0; } 58.333% { opacity: 1; } 66.667% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes lv11 { 0% { opacity: 0; } 62.5% { opacity: 1; } 66.667% { opacity: 0; } 100% { opacity: 0; } }
+/* The touchscreen's sound wave. Each bar's movement swells and fades, so none jumps as it joins or leaves. */
+@property --swell { syntax: '<number>'; inherits: false; initial-value: 0; }
+@keyframes wave { from { transform: scaleY(calc(1 - .65 * var(--swell))); } to { transform: scaleY(1); } }
 @keyframes aura { to { transform: rotate(14deg) scale(1.1); } }
 @keyframes up { from { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
