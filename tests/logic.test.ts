@@ -11,9 +11,11 @@ const dated = (release_date?: string | null) => ({ album: { name: '', images: []
 const signIn = (scope?: string) => localStorage.setItem('remote.tokens', JSON.stringify({ access: 'a', refresh: 'r', expiresAt: Date.now() + 1e9, scope }))
 
 describe('eras', () => {
-  it.each([[1950, 'turntable'], [1979, 'turntable'], [1980, 'cassette'], [1989, 'cassette'], [1990, 'cd'], [1999, 'cd'], [2000, 'wheel'], [2009, 'wheel'], [2010, 'modern'], [2026, 'modern'], [null, 'modern']] as const)('%s is %s', (year, era) =>
+  it.each([[1950, 'turntable'], [1969, 'turntable'], [1970, 'radio'], [1979, 'radio'], [1980, 'cassette'], [1989, 'cassette'], [1990, 'cd'], [1999, 'cd'], [2000, 'wheel'], [2015, 'wheel'], [2016, 'modern'], [2026, 'modern'], [null, 'modern']] as const)('%s is %s', (year, era) =>
     expect(eraOf(year)).toBe(era))
   it.each([['1977', 1977], ['1977-05', 1977], ['1977-05-20', 1977], ['0000', null], ['', null], [null, null], [undefined, null]])('reads the year from %s', (date, year) => expect(yearOf(dated(date))).toBe(year))
+  it.each([['1969', 'turntable'], ['1969-12', 'turntable'], ['1969-12-31', 'turntable'], ['1970', 'radio'], ['1970-01', 'radio'], ['1970-01-01', 'radio'], ['2015-12-31', 'wheel'], ['2016-01-01', 'modern'], ['0000', 'modern'], [null, 'modern']])('a song dated %s plays on the %s', (date, era) =>
+    expect(eraOf(yearOf(dated(date)))).toBe(era))
   it('copes with a song that has no album', () => expect(yearOf({})).toBeNull())
 })
 

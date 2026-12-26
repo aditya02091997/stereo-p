@@ -17,7 +17,7 @@ import { Turntable } from './Turntable'
 import { POS, SIZE, type Art, type Song } from './types'
 import { Wheel } from './Wheel'
 
-const ART: Record<Era, Art> = { turntable: Turntable, cassette: Cassette, cd: Disc, wheel: Wheel, modern: Touch }
+const ART: Record<Era, Art> = { turntable: Turntable, radio: Turntable, cassette: Cassette, cd: Disc, wheel: Wheel, modern: Touch }
 function useStage() {
   const stage = useRef<HTMLDivElement>(null)
   const probe = useRef<HTMLDivElement>(null)

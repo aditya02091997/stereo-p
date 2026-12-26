@@ -98,7 +98,7 @@ it('asks where to play when there are several devices, then plays there', async 
   fireEvent.click(await screen.findByRole('button', { name: /Play Kites/ }))
   const sheet = await screen.findByRole('dialog', { name: 'Where should it play?' })
   fireEvent.click(await within(sheet).findByRole('button', { name: /Kitchen speaker/ }))
-  await waitFor(() => expect(era()).toBe('turntable'))
+  await waitFor(() => expect(era()).toBe('radio'))
   expect(fake.state.device).toBe('speaker')
 })
 
@@ -117,7 +117,7 @@ it('explains when the account has no Premium', async () => {
   expect(await screen.findByRole('heading', { name: 'This needs Spotify Premium' })).toBeTruthy()
   fake.options.premium = true
   tap('Check again')
-  await waitFor(() => expect(era()).toBe('turntable'))
+  await waitFor(() => expect(era()).toBe('radio'))
 })
 
 it('Previous restarts a song after 3 seconds, and goes back before that', async () => {
@@ -154,7 +154,7 @@ it('the click-wheel menu reads the queue when music was started elsewhere', asyn
 
 it('all controls share one position in every era', async () => {
   const places = new Set<string>()
-  for (const song of [0, 2, 4, 6, 8]) {
+  for (const song of [0, 1, 2, 4, 6, 8]) {
     await open({}, playing(song))
     await waitFor(() => expect(era()).toBeTruthy())
     const names = ['Back to songs', 'Change colour', 'Shuffle', 'Previous song', 'Pause', 'Next song', 'Repeat, off']

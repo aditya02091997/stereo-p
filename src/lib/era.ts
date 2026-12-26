@@ -1,8 +1,9 @@
 import type { Track } from '../spotify'
 
-export type Era = 'turntable' | 'cassette' | 'cd' | 'wheel' | 'modern'
+export type Era = 'turntable' | 'radio' | 'cassette' | 'cd' | 'wheel' | 'modern'
 export const ERA_NAMES: Record<Era, string> = {
   turntable: 'Turntable',
+  radio: 'Transistor radio',
   cassette: 'Cassette player',
   cd: 'CD player',
   wheel: 'Click-wheel player',
@@ -15,9 +16,11 @@ export function yearOf(track: Pick<Track, 'album'> | null | undefined): number |
   return year > 0 ? year : null
 }
 
+/** The only place the era years are written down. */
 export function eraOf(year: number | null): Era {
-  if (!year || year >= 2010) return 'modern'
-  if (year < 1980) return 'turntable'
+  if (!year || year >= 2016) return 'modern'
+  if (year < 1970) return 'turntable'
+  if (year < 1980) return 'radio'
   if (year < 1990) return 'cassette'
   return year < 2000 ? 'cd' : 'wheel'
 }
