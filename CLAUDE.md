@@ -2,6 +2,8 @@
 
 A phone-first PWA that controls the listener's own Spotify app and turns the screen into the player of each song's era. Spotify plays the sound; this app never does. It was made as a gift for one person, who uses the live version: **https://stereo-p.vercel.app**
 
+The live version is 1.1, which added the transistor radio, new era years, and one player for every song.
+
 `README.md` covers setup, hosting and the phone checklist. This file is for working on the code.
 
 ## Before you change anything
@@ -10,7 +12,7 @@ A phone-first PWA that controls the listener's own Spotify app and turns the scr
 - **Don't change the app's name, icon or address** without asking. She may have to reinstall or sign in again.
 - **Never use or ask for the Spotify Client Secret.** Only `VITE_SPOTIFY_CLIENT_ID`, in `.env.local` or Vercel. Never commit `.env.local`.
 - The repository is private. Spotify's design and logo rules need a review before it, or the app, is shared publicly.
-- When this folder sits beside `PRD.md`, `PROMPT.md`, `design/` and `pilot/`, treat those as read-only sources. They aren't in this repository.
+- When this folder sits beside `PRD.md`, `PROMPT.md`, `design/`, `pilot/` and `V1.1/`, treat those as read-only sources. They aren't in this repository. For anything 1.1 changed, `V1.1/release-1.1/PRD.md` and its prototype replace the older ones.
 
 ## Commands
 
@@ -63,12 +65,16 @@ React 19, TypeScript, Vite. No server, no router, no state library. The browser 
 - **The address never changes between screens,** because Spotify needs an exact redirect match. `back.ts` uses history state instead.
 - **After sign-in, `back.ts` skips Spotify's pages,** except on Apple devices, which stay where they are.
 - **Polling every 10 seconds,** since Spotify doesn't push changes. There is also a read just after each song should end.
+- **One sheet for player and colour,** opened by the three coloured dots. Every tap applies at once. While one player is fixed, song lists hide the era icons but keep the years.
+- **The sheet's six pictures are saved images** with a plain sample cover. Live drawings would follow the current song, and Spotify doesn't allow covers to be altered.
+- **The radio is a style, not a copy.** Never show Sony's or another real brand's name, logo or model number.
 - **No volume slider.** It isn't in the PRD or the prototype. The phone's own buttons do it. `setVolume` in `spotify.ts` is left over from the pilot and unused.
 
 ## Conventions
 
 - **Moving parts run only while music plays,** and stay still with reduced motion. Pass `steady` and `on`, and use the `still` class or the `roll` prop.
-- **Don't redraw a whole player each second.** Keep static parts in `memo`, and call `useSeconds()` only in the part that moves.
+- **Don't redraw a whole player each second.** Keep static parts in `memo`, and call `useSeconds()` only in the part that moves. A `key`, remount or changed animation style restarts the movement, so run `scripts/motion.mjs` after touching a moving part.
+- **A small choice saved on the phone** goes through `saved()`, which copes with unknown values and storage that fails.
 - **Covers stay whole and square:** no cropping, spinning, recolouring or covering, and corners of 4px or less.
 - **Any title can be long or in any script.** Draw names with `Name` (add `roll` for song names, except on the radio, where they end in …) or `LcdTitle`, never bare `T`. Split text with `lettersOf`, not by character.
 - **A new screen, panel or menu needs a `useBack` layer** at the right `LEVEL`. `Sheet` adds its own.
@@ -92,12 +98,15 @@ React 19, TypeScript, Vite. No server, no router, no state library. The browser 
 - The year comes from the album, so remasters and compilations can get a newer player.
 - Spotify hides a phone whose app has been idle, which leads to "Wake up Spotify".
 - If music is already playing at launch, the app opens on the player. Back may close the app there until the screen has been touched once.
-- A new version may appear only the second time the app is opened.
+- A new version can take two or three openings to appear.
+- Changing colour can fail when the phone's storage is full or blocked, because `themes.ts` doesn't use `saved()`.
+- Controls shrink with the drawing. At 375×667 the radio's band switch is about 38 pixels high, below the 44 in the PRD.
 - iPhones can't install from a button, only through Share. The in-app steps don't mention the final **Add** tap or iOS 26's "Open as Web App" switch, and don't say to use Safari. A plan to improve them was put on hold.
 - How long a Spotify sign-in lasts isn't confirmed. If it ends, she is asked to connect again.
 - Long artist names, list rows and the small labels on the record and cassette still end in "…".
 - Vercel's preview addresses can't sign in to Spotify: they aren't registered, and the Client ID is set for production only.
-- Tested by the owner: everything main on Android, and installing and signing in on iPhone. Not reported back for iPhone: playing on while locked, the notch, and rolling names.
+- Version 1.1, tested by the owner with real Spotify on one phone (type not recorded): updating over version 1, the radio, the player choice, the level lights, and the new click-wheel and touchscreen years. Not tested on the other type of phone.
+- Version 1, tested by the owner: everything main on Android, and installing and signing in on iPhone. Not reported back for iPhone: playing on while locked, the notch, and rolling names.
 
 ## Working traps
 
