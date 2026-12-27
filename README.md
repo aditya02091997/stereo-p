@@ -4,7 +4,7 @@ A personal music remote for one listener. Spotify plays the sound; this app pick
 
 **Live at <https://stereo-p.vercel.app>.** The owner has used it with real Spotify on Android (signing in, the five players of version 1, playing with the phone locked, "Wake up Spotify", no internet, the Back button) and has installed it and signed in on an iPhone.
 
-Version 1.1 adds a transistor radio for the 1970s, new years for each era, and a choice of one player for every song. It has been tested with the pretend Spotify only.
+Version 1.1 adds a transistor radio for the 1970s, new years for each era, and a choice of one player for every song. The owner has used all of these with real Spotify on one phone, after updating from version 1.
 
 ## Set up on a Mac
 
