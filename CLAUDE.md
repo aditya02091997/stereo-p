@@ -8,7 +8,8 @@ The live version is 1.1, which added the transistor radio, new era years, and on
 
 ## Before you change anything
 
-- **A push to `main` goes live** on her phone through Vercel. Vercel runs the build but not the tests, so run the checks below first. Ask the owner before pushing.
+- **A push to `main` goes live** on her phone through Vercel. Vercel runs lint, tests and the build first, but not the browser scripts, so run those yourself. Ask the owner before pushing.
+- **Changes reach `main` only through `uat`.** Merge into `uat`, let the owner test it on a phone, then `git push origin uat:main`. Never force it. Setup and steps are in `README.md`.
 - **Don't change the app's name, icon or address** without asking. She may have to reinstall or sign in again.
 - **Never use or ask for the Spotify Client Secret.** Only `VITE_SPOTIFY_CLIENT_ID`, in `.env.local` or Vercel. Never commit `.env.local`.
 - The repository is private. Spotify's design and logo rules need a review before it, or the app, is shared publicly.
@@ -54,7 +55,7 @@ React 19, TypeScript, Vite. No server, no router, no state library. The browser 
 - `src/players/`: `PlayerScreen.tsx` holds the one set of real controls. `Turntable`, `Radio`, `Cassette`, `Disc`, `Wheel` and `Touch` only draw SVG. `types.ts` has the shared positions, `draw.tsx` the drawing helpers.
 - `src/screens/`: everything else she sees. `src/parts.tsx`: shared pieces such as `Sheet`, `Key` and `SongRow`.
 - `src/dev/`: the pretend Spotify. Real builds must not contain it.
-- `build/pwa.ts`: writes the manifest, and `sw.js` with an exact list of the app's files.
+- `build/pwa.ts`: writes the manifest, and `sw.js` with an exact list of the app's files. With `VITE_STAGE=uat`, set only in the UAT project on Vercel, it also changes the name, swaps in the icons from `assets/uat`, and shows the commit in the player sheet.
 
 ## Key decisions
 

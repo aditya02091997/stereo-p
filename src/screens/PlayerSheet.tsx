@@ -1,3 +1,4 @@
+import { UAT } from '../app-info'
 import { choice, ERAS } from '../lib/choice'
 import { ERA_NAMES, type Era } from '../lib/era'
 import { setColour, THEMES, useColour, type ThemeName } from '../lib/themes'
@@ -40,6 +41,7 @@ export function PlayerSheet({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
+      {UAT && <p className="q" style={{ textAlign: 'center' }}>Test version, build {UAT}</p>}
       <Key onClick={onClose}>Done</Key>
     </Sheet>
   )

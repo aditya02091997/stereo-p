@@ -35,7 +35,28 @@ A phone needs an HTTPS address. Vercel builds the app from this folder; `vercel.
 
 Always use the permanent address. Each upload also gets a long one-off address, and Spotify sign-in won't work there.
 
-The project is connected to GitHub, so every push to `main` puts a new version online. Run `npm test` and `npm run build` before pushing. `npx vercel --prod` still works too. Phones pick it up the next time the app is opened, sometimes on the second opening. Changing the address, name or icon after she installs can mean installing again.
+The project is connected to GitHub, so every push to `main` puts a new version online. Vercel runs lint and the tests first, and keeps the old version online if anything fails. Don't use `npx vercel --prod` for a release, because it skips UAT. Phones pick it up the next time the app is opened, sometimes on the second opening. Changing the address, name or icon after she installs can mean installing again.
+
+## Try it on UAT first
+
+UAT is a second copy of the app, for testing on a real phone before she gets a change. It has its own address, Spotify app, sign-in, name (**Stereo P UAT**) and icon badge, so it can sit beside the live app on one phone.
+
+### Set it up once
+
+1. In Vercel, import this GitHub repository again as a new project named `stereo-p-uat`. In its settings, set the production branch to `uat`. Note its permanent address.
+2. In the Spotify dashboard, create an app named "Stereo P UAT" with **Web API**. Add that address and `http://127.0.0.1:5173` as redirect URIs, with no slash at the end. Under **User Management**, add each tester.
+3. In the `stereo-p-uat` project only, add two production environment variables: `VITE_SPOTIFY_CLIENT_ID` with the **UAT** Client ID, and `VITE_STAGE` with `uat`. Then redeploy from `uat`.
+
+Never add `VITE_STAGE` to the live project. Keep this folder linked to the live project, so don't run `npx vercel link` again.
+
+### For every release
+
+1. Build the change on its own branch and run the checks under "For development".
+2. Merge it into `uat` and push `uat`.
+3. Open the UAT app already installed on the phone, which also tests updating. Tap the three coloured dots: the build shown should match the start of the newest commit on `uat`.
+4. Go through the phone checklist below.
+5. Run `git push origin uat:main` to send her that exact code. If Git refuses, `main` has something `uat` lacks: merge `main` into `uat` and test again. Never force it.
+6. If something goes wrong, use Instant Rollback in Vercel, then fix it through `uat`. Undo the rollback or promote the fix afterwards, or later pushes may not go live.
 
 ## Check on her phone, in this order
 
@@ -67,7 +88,7 @@ The project is connected to GitHub, so every push to `main` puts a new version o
 | `npm run dev:fake` | The app with a pretend Spotify and made-up songs. Set a scene in the address: `/?song=4&at=80&colour=pink`, `/?devices=none`, `/?history=none`, `/?awkward=true` |
 | `npm test` | Tests for eras, dates, sign-in, lists, devices and the song menu |
 | `npm run lint` / `npm run build` | Checks, and the finished site in `dist` |
-| `npm run icons` | Redraws the icons from `assets/icon-1024.png` |
+| `npm run icons` | Redraws the live icons and the UAT ones from `assets/icon-1024.png` |
 | `node scripts/shots.mjs shots` | Every player in every colour, beside the prototype (needs `dev:fake` running) |
 | `node scripts/screens.mjs shots` | Every other screen (needs `dev:fake` running) |
 | `node scripts/behave.mjs` | Gestures, focus and movement (needs `dev:fake` running) |

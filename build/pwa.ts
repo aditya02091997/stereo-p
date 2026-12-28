@@ -1,8 +1,15 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME } from '../src/app-info.ts'
+import { APP_DESCRIPTION, nameFor } from '../src/app-info.ts'
+
+// Only the UAT project on Vercel sets VITE_STAGE. Without it, this is the live app.
+const stage = (process.env.VITE_STAGE ?? '').trim()
+if (stage && stage !== 'uat') throw new Error(`VITE_STAGE must be "uat" or not set, but it is "${stage}".`)
+const UAT = stage && (process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'made on this computer')
+const UAT_ICONS = new URL('../assets/uat/', import.meta.url)
+const APP_NAME = nameFor(UAT)
 
 const START_COLOUR = '#FFE28A' // butter yellow, until she picks her own
 const ICON_COLOUR = '#ACD2FB' // Android's opening screen, so the icon blends in
@@ -11,7 +18,7 @@ const manifest = JSON.stringify(
   {
     id: '/',
     name: APP_NAME,
-    short_name: APP_SHORT_NAME,
+    short_name: APP_NAME,
     description: APP_DESCRIPTION,
     lang: 'en',
     start_url: '/',
@@ -42,12 +49,13 @@ export function pwa(): Plugin {
   let building = false
   return {
     name: 'pocket-pwa',
+    config: () => ({ define: { __UAT__: JSON.stringify(UAT) } }),
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir)
       building = config.command === 'build' && !process.env.VITEST
     },
     transformIndexHtml: (html) =>
-      html.replaceAll('%APP_NAME%', APP_NAME).replaceAll('%APP_SHORT_NAME%', APP_SHORT_NAME).replaceAll('%START_COLOUR%', START_COLOUR),
+      html.replaceAll('%APP_NAME%', APP_NAME).replaceAll('%APP_SHORT_NAME%', APP_NAME).replaceAll('%START_COLOUR%', START_COLOUR),
     configureServer(server) {
       server.middlewares.use('/manifest.webmanifest', (_request, response) => {
         response.setHeader('Content-Type', 'application/manifest+json')
@@ -59,6 +67,8 @@ export function pwa(): Plugin {
     },
     closeBundle() {
       if (!building) return
+      // The badged icons take the place of the usual ones, before the files are listed below.
+      if (UAT) for (const name of readdirSync(UAT_ICONS).filter((file) => file.endsWith('.png'))) copyFileSync(new URL(name, UAT_ICONS), join(outDir, name))
       const hash = createHash('sha256')
       const files = filesIn(outDir)
         .filter((path) => !/(^|\/)(sw\.js|\.DS_Store|_headers)$/.test(path) && !/\.(map|woff)$/.test(path)) // every phone that can install the app reads woff2

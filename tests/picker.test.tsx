@@ -188,3 +188,19 @@ describe('the radio’s FM and AM switch', () => {
     expect(document.querySelector('.stage')!.innerHTML).not.toMatch(/sony|panasonic|philips|TR-?\d/i)
   })
 })
+
+describe('the test version', () => {
+  afterEach(() => vi.doUnmock('../src/app-info'))
+
+  it('has its own name, and the live app keeps its name', async () => {
+    const { nameFor } = await import('../src/app-info')
+    expect([nameFor(''), nameFor('abc1234')]).toEqual(['Stereo P', 'Stereo P UAT'])
+  })
+
+  it.each([['abc1234', true], ['', false]])('with build "%s", showing the build is %s', async (build, shown) => {
+    vi.doMock('../src/app-info', async (original) => ({ ...(await original<typeof import('../src/app-info')>()), UAT: build }))
+    await open(playing(0))
+    await screen.findByRole('button', { name: 'Change player and colour' })
+    expect(within(picker()).queryByText(/Test version/)?.textContent ?? null).toBe(shown ? 'Test version, build abc1234' : null)
+  })
+})
