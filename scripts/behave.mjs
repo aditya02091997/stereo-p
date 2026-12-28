@@ -157,7 +157,40 @@ async function picker() {
   check('the wheel gesture works for a 2021 song', (await seeks(page)) === 1)
   await page.close()
 }
-const results = await Promise.allSettled([wheel(), slider(), still(), keys(), places(), radio(), picker()])
+async function wake() {
+  const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+  const contrast = (a, b) => { const [high, low] = [light(a), light(b)].sort((x, y) => y - x); return (high + 0.05) / (low + 0.05) }
+  for (const colour of ['butter', 'pink', 'lilac', 'blue']) {
+    const page = await open('devices=none')
+    await page.goto(`http://127.0.0.1:5173/?colour=${colour}&devices=none`)
+    await page.getByRole('button', { name: /Play Late/ }).click()
+    const row = page.getByRole('button', { name: 'Open Spotify' }).first()
+    await row.waitFor()
+    const c = await page.evaluate(() => Object.fromEntries(['ink', 'shell', 'light', 'quiet', 'key'].map((n) => [n, getComputedStyle(document.documentElement).getPropertyValue(`--${n}`).trim()])))
+    const lowest = Math.min(contrast(c.ink, c.shell), contrast(c.ink, c.light), contrast(c.quiet, c.light), contrast('#ffffff', c.key))
+    check(`Wake up Spotify is readable in ${colour}`, lowest >= 4.5, lowest.toFixed(2))
+    if (colour === 'blue') {
+      const size = await row.evaluate((a) => { const list = a.closest('ol').getBoundingClientRect(), box = a.getBoundingClientRect(); return { height: box.height, full: Math.abs(box.width - list.width) < 1 } })
+      check('the Open Spotify row is full width and at least 48 high', size.full && size.height >= 48, JSON.stringify(size))
+      await page.context().route(/open\.spotify\.com/, (route) => route.fulfill({ contentType: 'text/html', body: 'Spotify stand-in' }))
+      const box = await row.boundingBox()
+      const opens = async (name, act) => {
+        const [popup] = await Promise.all([page.context().waitForEvent('page', { timeout: 3000 }), act()])
+        await popup.waitForURL(/open\.spotify\.com/)
+        check(name, popup.url() === 'https://open.spotify.com/track/fake2', popup.url())
+        await popup.close()
+      }
+      await opens('tapping its icon opens the song', () => page.mouse.click(box.x + 20, box.y + box.height / 2))
+      await opens('tapping the space beside the words does too', () => page.mouse.click(box.x + box.width - 6, box.y + box.height / 2))
+      await row.focus()
+      await opens('and so does Enter', () => page.keyboard.press('Enter'))
+      await row.focus()
+      await opens('and Space', () => page.keyboard.press('Space'))
+    }
+    await page.close()
+  }
+}
+const results = await Promise.allSettled([wake(), wheel(), slider(), still(), keys(), places(), radio(), picker()])
 for (const r of results) if (r.status === 'rejected') check('ran', false, String(r.reason).slice(0, 400))
 await browser.close()
 process.exitCode = failed ? 1 : 0

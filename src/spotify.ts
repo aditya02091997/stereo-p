@@ -163,11 +163,13 @@ export async function getQueue(): Promise<Track[]> {
   return [body.currently_playing, ...body.queue].filter(isPlayable)
 }
 
-export const playTracks = (device: string | null, uris: string[], position: number) =>
-  request('PUT', `/me/player/play${on(device)}`, { uris, offset: { position } })
+const from = (positionMs?: number) => (positionMs === undefined ? {} : { position_ms: Math.round(positionMs) })
+
+export const playTracks = (device: string | null, uris: string[], position: number, positionMs?: number) =>
+  request('PUT', `/me/player/play${on(device)}`, { uris, offset: { position }, ...from(positionMs) })
 /** Plays a whole playlist, from the start or from one of its songs. */
-export const playContext = (device: string | null, contextUri: string, songUri?: string) =>
-  request('PUT', `/me/player/play${on(device)}`, { context_uri: contextUri, ...(songUri ? { offset: { uri: songUri } } : {}) })
+export const playContext = (device: string | null, contextUri: string, songUri?: string, positionMs?: number) =>
+  request('PUT', `/me/player/play${on(device)}`, { context_uri: contextUri, ...(songUri ? { offset: { uri: songUri } } : {}), ...from(positionMs) })
 export const resume = (device: string | null) => request('PUT', `/me/player/play${on(device)}`)
 export const pause = (device: string | null) => request('PUT', `/me/player/pause${on(device)}`)
 export const next = (device: string | null) => request('POST', `/me/player/next${on(device)}`)

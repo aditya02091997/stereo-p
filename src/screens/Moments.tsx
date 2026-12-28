@@ -1,15 +1,31 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { artistsOf, artOf } from '../format'
 import { Cover, Heading, Icon, Key, Middle, Quiet } from '../parts'
 import type { Track } from '../spotify'
-import type { IconName } from '../players/draw'
 
 // Screens for when something is in the way. Each says what happened and gives one next step.
 
 export const SPOTIFY = 'https://open.spotify.com'
 
-export function Wake({ track, onBack, onLook }: { track: Track | null; onBack: () => void; onLook: () => void }) {
-  const steps: [IconName, string][] = [['external', 'Open Spotify'], ['play', 'Play anything for a second'], ['left', 'Come back here']]
+/** Stays a real link, because phones hand links to the Spotify app, and open its web page if the app is missing. */
+const OpenSpotify = ({ href, className, children }: { href: string; className: string; children: ReactNode }) => (
+  <a
+    role="button" className={className} href={href} target="_blank" rel="noreferrer"
+    onKeyDown={(event) => {
+      if (event.key !== ' ') return // links only answer to Enter
+      event.preventDefault()
+      if (!event.repeat) event.currentTarget.click()
+    }}
+  >
+    {children}
+  </a>
+)
+
+type WakeProps = { track: Track | null; contextUri?: string; onBack: () => void; onLook: () => void }
+
+export function Wake({ track, contextUri, onBack, onLook }: WakeProps) {
+  const playlist = contextUri?.match(/^spotify:playlist:(\w+)$/)?.[1]
+  const href = track?.external_urls.spotify ?? (playlist ? `${SPOTIFY}/playlist/${playlist}` : SPOTIFY)
   return (
     <div className="app">
       <div className="top"><button type="button" className="ib" onClick={onBack} aria-label="Back to songs"><Icon name="left" /></button></div>
@@ -17,7 +33,9 @@ export function Wake({ track, onBack, onLook }: { track: Track | null; onBack: (
         <Heading>Wake up Spotify</Heading>
         <p>Spotify can’t find your phone yet.</p>
         <ol className="num" style={{ margin: '2px 0' }}>
-          {steps.map(([icon, text]) => <li key={text}><span className="ic"><Icon name={icon} /></span>{text}</li>)}
+          <li className="whole"><OpenSpotify className="go" href={href}><span className="ic"><Icon name="external" /></span>Open Spotify</OpenSpotify></li>
+          <li><span className="ic bare"><Icon name="play" /></span>Play anything for a second</li>
+          <li><span className="ic bare"><Icon name="left" /></span>Come back here</li>
         </ol>
         {track && (
           <div className="picked">
@@ -26,7 +44,7 @@ export function Wake({ track, onBack, onLook }: { track: Track | null; onBack: (
           </div>
         )}
       </div>
-      <div className="foot"><a className="key" href={SPOTIFY} target="_blank" rel="noreferrer">Open Spotify</a><Quiet onClick={onLook}>Look again</Quiet></div>
+      <div className="foot"><OpenSpotify className="key" href={href}>Open Spotify</OpenSpotify><Quiet onClick={onLook}>Look again</Quiet></div>
     </div>
   )
 }

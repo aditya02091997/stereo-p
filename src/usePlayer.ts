@@ -8,13 +8,20 @@ const POLL_MS = 10_000 // Spotify doesn't push changes, so ask now and then
 const SETTLE_MS = 500 // Spotify takes a moment to report a change after a command
 const CATCH_UP_MS = 3000 // how long Spotify may keep reporting the old song after a new one starts
 const RESTART_AFTER_MS = 3000 // later than this, Previous restarts the song
-const WAKE_TRIES = 4 // a phone can take a few seconds to appear after Spotify opens
+const WAKE_MS = 10_000 // a phone can take a few seconds to appear after Spotify opens
 const WAKE_GAP_MS = 1500
 
 /** Playback plus the moment it was read, so the progress bar can move between reads. */
 export type Snapshot = Playback & { readAt: number }
 type Command = (device: string | null) => Promise<unknown>
-type Job = { command: Command; preview?: Partial<Playback>; accept?: (value: Playback | null) => boolean; onStart?: () => void }
+type Job = {
+  command: Command
+  preview?: Partial<Playback>
+  accept?: (value: Playback | null) => boolean
+  onStart?: () => void
+  /** Only for starting songs: the playlist, if any, and the same command from part-way through the song. */
+  start?: { contextUri?: string; from: (positionMs: number) => Command }
+}
 /** The list this app last started. */
 export type Started = { tracks: Track[]; contextUri?: string }
 
@@ -29,6 +36,21 @@ export function positionOf(p: Snapshot, now: number) {
 export const isSameSong = (item: Track | null | undefined, wanted: Track) =>
   !!item && (item.uri === wanted.uri || item.linked_from?.uri === wanted.uri || wanted.linked_from?.uri === item.uri)
 
+/**
+ * She may have started the music in Spotify herself. Then it should carry on, not start again.
+ * A playlist, or a song she had paused, needs nothing sent if it is already going. A song on its own is sent again
+ * from the same place, so that the rest of her list follows it.
+ */
+function carryOn(job: Job, now: Playback | null, readAt: number): Job {
+  if (!now?.is_playing || !now.item || !job.preview?.is_playing) return job
+  const { start, preview } = job
+  if (preview.item && !isSameSong(now.item, preview.item)) return job
+  const at = () => (now.progress_ms ?? 0) + Date.now() - readAt
+  const going = { ...preview, item: now.item, progress_ms: at() }
+  if (!start || (start.contextUri && now.context?.uri === start.contextUri)) return { ...job, command: async () => {}, preview: going }
+  return preview.item ? { ...job, command: (device) => start.from(at())(device), preview: going } : job
+}
+
 const usable = (devices: Device[]) => devices.filter((d) => d.id && !d.is_restricted)
 const best = (devices: Device[]) => devices.find((d) => d.is_active) ?? (devices.length === 1 ? devices[0] : undefined)
 
@@ -38,7 +60,7 @@ export function usePlayer(onSignedOut: (message: string) => void) {
   const [error, setError] = useState<string | null>(null)
   const [devices, setDevices] = useState<Device[] | null>(null) // null means still looking
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [wake, setWake] = useState<{ track: Track | null } | null>(null) // no device: ask her to open Spotify
+  const [wake, setWake] = useState<{ track: Track | null; contextUri?: string } | null>(null) // no device: ask her to open Spotify
   const [needsPremium, setNeedsPremium] = useState(false)
   const [started, setStarted] = useState<Started | null>(null)
 
@@ -47,6 +69,7 @@ export function usePlayer(onSignedOut: (message: string) => void) {
   const pausedUntil = useRef(0)
   const waiting = useRef<Job | null>(null) // what to do once a device, or Premium, is there
   const looking = useRef(false)
+  const lookUntil = useRef(0)
 
   const show = useCallback((value: Snapshot | null) => {
     latest.current = value
@@ -138,7 +161,11 @@ export function usePlayer(onSignedOut: (message: string) => void) {
   const holdFor = useCallback((job: Job, found: Device[]) => {
     waiting.current = job
     if (usable(found).length > 0) setPickerOpen(true)
-    else setWake({ track: job.preview?.item ?? latest.current?.item ?? null })
+    else {
+      const contextUri = job.start?.contextUri
+      // A whole playlist has no first song yet, so don't show whatever played before.
+      setWake({ track: job.preview?.item ?? (contextUri ? null : (latest.current?.item ?? null)), contextUri })
+    }
   }, [])
 
   const send = useCallback(
@@ -195,28 +222,36 @@ export function usePlayer(onSignedOut: (message: string) => void) {
     [holdFor, loadDevices, send],
   )
 
-  /** Looks for her phone again, and starts the waiting song if it has appeared. */
+  /** Looks for her phone again, for as long as given, and starts the waiting song if it has appeared. */
   const lookAgain = useCallback(
-    async (tries = 1) => {
+    async (forMs = 0) => {
+      lookUntil.current = Math.max(lookUntil.current, Date.now() + forMs)
       if (looking.current) return
       looking.current = true
+      setError(null)
       try {
-        for (let i = 0; i < tries; i++) {
-          if (i > 0) await wait(WAKE_GAP_MS)
+        for (;;) {
           const job = waiting.current
           if (!job || document.hidden) return
           const found = await loadDevices()
           if (!found || waiting.current !== job) return
           const here = usable(found)
-          if (here.length === 0) continue
-          setWake(null)
+          if (here.length === 0) {
+            const left = lookUntil.current - Date.now()
+            if (left <= 0) return setError('Still can’t find your phone. Play something in Spotify first.')
+            await wait(Math.min(left, WAKE_GAP_MS))
+            continue
+          }
           const target = best(here)
+          const now = target ? await api.getPlayback().catch(() => null) : null // if this fails, just start her song
+          const readAt = Date.now()
+          if (waiting.current !== job) return
+          setWake(null)
           if (!target) return setPickerOpen(true)
           waiting.current = null
-          void send(job, target)
+          void send(carryOn(job, now, readAt), target)
           return
         }
-        if (tries === 1) setError('Still can’t find your phone. Open Spotify on it first.')
       } finally {
         looking.current = false
       }
@@ -228,7 +263,7 @@ export function usePlayer(onSignedOut: (message: string) => void) {
   useEffect(() => {
     if (!wake) return
     const look = () => {
-      if (!document.hidden) void lookAgain(WAKE_TRIES)
+      if (!document.hidden) void lookAgain(WAKE_MS)
     }
     document.addEventListener('visibilitychange', look)
     window.addEventListener('focus', look)
@@ -245,9 +280,10 @@ export function usePlayer(onSignedOut: (message: string) => void) {
     return send(job ?? { command: () => api.transfer(device.id!), preview: { device }, accept: (p) => p?.device.id === device.id }, device)
   }
 
-  const play = (command: Command, track: Track, list: Started, onStart?: () => void) =>
+  const play = (from: (positionMs?: number) => Command, track: Track, list: Started, onStart?: () => void) =>
     run({
-      command,
+      command: from(),
+      start: { contextUri: list.contextUri, from },
       preview: { item: track, is_playing: true, progress_ms: 0 },
       accept: (p) => isSameSong(p?.item, track),
       onStart: () => {
@@ -296,15 +332,16 @@ export function usePlayer(onSignedOut: (message: string) => void) {
     started,
     /** Plays the songs loaded in a list, starting at one of them. */
     playFrom: (tracks: Track[], index: number, onStart?: () => void) =>
-      play((d) => api.playTracks(d, tracks.map((t) => t.uri), index), tracks[index], { tracks }, onStart),
+      play((ms) => (d) => api.playTracks(d, tracks.map((t) => t.uri), index, ms), tracks[index], { tracks }, onStart),
     /** Plays a whole playlist, including songs that aren't loaded here. */
     playList: (contextUri: string, tracks: Track[], index: number | null, onStart?: () => void) => {
-      const command: Command = (d) => api.playContext(d, contextUri, index === null ? undefined : tracks[index].uri)
-      if (index !== null) return play(command, tracks[index], { tracks, contextUri }, onStart)
+      const from = (ms?: number): Command => (d) => api.playContext(d, contextUri, index === null ? undefined : tracks[index].uri, ms)
+      if (index !== null) return play(from, tracks[index], { tracks, contextUri }, onStart)
       // With shuffle on, Spotify picks the first song, so don't guess which one.
       const old = latest.current?.item?.uri
       return run({
-        command,
+        command: from(),
+        start: { contextUri, from },
         preview: { is_playing: true },
         accept: (p) => p?.context?.uri === contextUri || (!!p?.item && p.item.uri !== old),
         onStart: () => {

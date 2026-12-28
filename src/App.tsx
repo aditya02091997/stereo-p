@@ -71,7 +71,7 @@ function Main({ onSignedOut, onDisconnect }: { onSignedOut: (message: string) =>
   return (
     <main className={`scr ${screen === 'player' ? 'full' : ''}`}>
       {screen === 'player' && <PlayerScreen player={player} track={track!} onBack={() => setInPlayer(false)} onColour={common.onColour} />}
-      {screen === 'wake' && <Wake track={wake!.track} onBack={leaveWake} onLook={() => void player.lookAgain()} />}
+      {screen === 'wake' && <Wake track={wake!.track} contextUri={wake!.contextUri} onBack={leaveWake} onLook={() => void player.lookAgain()} />}
       {screen === 'premium' && <Premium onCheck={() => void player.retryPremium()} onBack={leavePremium} />}
       {(screen === 'songs' || screen === 'library' || screen === 'list' || screen === 'search') && (
         <div className="app">

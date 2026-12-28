@@ -107,15 +107,18 @@ export function createFakeSpotify(start: FakeOptions = {}) {
     const wanted = params.get('device_id') ?? (body?.device_ids as string[])?.[0] ?? state.device
     if (!devices().some((d) => d.id === wanted)) return refuse(404, 'Device not found', wanted ? undefined : 'NO_ACTIVE_DEVICE')
     state.device = wanted
+    const from = Number(body?.position_ms ?? 0)
     const n = state.queue.length || 1
     if (path.endsWith('/play') && body?.uris) {
       const songs = (body.uris as string[]).map((uri) => all.find((t) => t.uri === uri)!)
       begin(songs, (body.offset as { position: number })?.position ?? 0)
+      state.ms = from
     } else if (path.endsWith('/play') && body?.context_uri) {
       const songs = songsOf(String(body.context_uri).split(':')[2])
       if (!songs) return refuse(404, 'Resource not found')
       const uri = (body.offset as { uri: string })?.uri
       begin(songs, uri ? songs.findIndex((t) => t.uri === uri) : 0, String(body.context_uri))
+      state.ms = from
     } else if (path.endsWith('/play')) state.playing = true
     else if (path.endsWith('/pause')) state.playing = false
     else if (path.endsWith('/next')) Object.assign(state, { at: (state.at + 1) % n, ms: 0, playing: true })

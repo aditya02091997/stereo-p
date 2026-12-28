@@ -38,6 +38,7 @@ beforeEach(() => {
   hidden = false
 })
 afterEach(() => {
+  vi.useRealTimers()
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -78,11 +79,114 @@ it('phone not found: still waits when she returns without waking it, and can go 
   fireEvent.click(await screen.findByRole('button', { name: /Play Saffron Sky/ }))
   await screen.findByRole('heading', { name: 'Wake up Spotify' })
   tap('Look again')
-  expect(await screen.findByText(/Still can’t find your phone/)).toBeTruthy()
+  expect(await screen.findByText('Still can’t find your phone. Play something in Spotify first.')).toBeTruthy()
   tap('Back to songs')
   expect(await screen.findByRole('heading', { name: 'Your most played' })).toBeTruthy()
   await comeBack(() => { fake.options.devices = 'phone' })
   expect(fake.state.playing).toBe(false) // she changed her mind, so nothing starts by itself
+})
+
+const openSpotify = () => screen.getAllByRole<HTMLAnchorElement>('button', { name: 'Open Spotify' })
+const wakeFor = async (name: RegExp) => {
+  const fake = await open({ devices: 'none' })
+  fireEvent.click(await screen.findByRole('button', { name }))
+  await screen.findByRole('heading', { name: 'Wake up Spotify' })
+  return fake
+}
+const plays = (fake: ReturnType<typeof createFakeSpotify>) => fake.requests.filter((r) => r.path === '/me/player/play')
+
+it('the Open Spotify row and button both open the song she picked, also with the Space key', async () => {
+  await wakeFor(/Play Saffron Sky/)
+  const song = tracks.find((t) => t.name === 'Saffron Sky')!
+  expect(openSpotify().map((a) => a.href)).toEqual([song.external_urls.spotify, song.external_urls.spotify])
+  for (const control of openSpotify()) {
+    const pressed = vi.fn((event: Event) => event.preventDefault())
+    control.addEventListener('click', pressed)
+    fireEvent.keyDown(control, { key: ' ' })
+    expect(pressed).toHaveBeenCalledTimes(1)
+  }
+})
+
+it('a whole playlist opens in Spotify, without showing an unrelated song', async () => {
+  const fake = await open({}, playing(8))
+  await waitFor(() => expect(era()).toBe('modern'))
+  tap('Back to songs')
+  tap('Library')
+  fake.options.devices = 'none'
+  fireEvent.click(await screen.findByRole('button', { name: 'Play Long drives' }))
+  await screen.findByRole('heading', { name: 'Wake up Spotify' })
+  expect(openSpotify().map((a) => a.href)).toEqual(Array(2).fill('https://open.spotify.com/playlist/drives'))
+  expect(screen.queryByText('Starts when you’re back')).toBeNull()
+})
+
+it('keeps looking for a phone that takes 8 seconds to appear', async () => {
+  const fake = await wakeFor(/Play Saffron Sky/)
+  vi.useFakeTimers()
+  await comeBack(() => {})
+  await act(() => vi.advanceTimersByTimeAsync(8000))
+  expect(fake.state.playing).toBe(false)
+  fake.options.devices = 'phone'
+  await act(() => vi.advanceTimersByTimeAsync(2000))
+  expect(fake.state.queue[fake.state.at].name).toBe('Saffron Sky')
+  expect(era()).toBe('turntable')
+})
+
+it('says so after 10 seconds without a phone, and keeps the song', async () => {
+  const fake = await wakeFor(/Play Saffron Sky/)
+  vi.useFakeTimers()
+  await comeBack(() => {})
+  await act(() => vi.advanceTimersByTimeAsync(9000))
+  expect(screen.queryByRole('alert')).toBeNull()
+  await act(() => vi.advanceTimersByTimeAsync(1500))
+  expect(screen.getByRole('alert').textContent).toContain('Still can’t find your phone. Play something in Spotify first.')
+  expect(screen.getByText('Saffron Sky')).toBeTruthy()
+  await comeBack(() => { fake.options.devices = 'phone' })
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(fake.state.queue[fake.state.at].name).toBe('Saffron Sky')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('a song she already started in Spotify carries on from where it is, with her list after it', async () => {
+  const fake = await wakeFor(/Play Late Train Home/)
+  await comeBack(() => {
+    fake.options.devices = 'phone'
+    fake.begin([tracks[2]], 0)
+    Object.assign(fake.state, { device: 'phone', ms: 40_000 })
+  })
+  await waitFor(() => expect(era()).toBe('cassette'))
+  expect(plays(fake)).toHaveLength(1)
+  expect(plays(fake)[0].body!.uris).toHaveLength(12)
+  const at = plays(fake)[0].body!.position_ms as number
+  expect(at).toBeGreaterThanOrEqual(40_000)
+  expect(at).toBeLessThan(42_000)
+  expect(fake.state.ms).toBeGreaterThanOrEqual(40_000)
+})
+
+it('leaves a playlist alone when she already started it in Spotify', async () => {
+  const fake = await open({ devices: 'none' })
+  await screen.findByRole('heading', { name: 'Your most played' })
+  tap('Library')
+  fireEvent.click(await screen.findByRole('button', { name: 'Play Long drives' }))
+  await screen.findByRole('heading', { name: 'Wake up Spotify' })
+  await comeBack(() => {
+    fake.options.devices = 'phone'
+    fake.begin([tracks[6], tracks[18]], 0, 'spotify:playlist:drives')
+    Object.assign(fake.state, { device: 'phone', ms: 40_000 })
+  })
+  await waitFor(() => expect(era()).toBe('wheel'))
+  expect(plays(fake)).toHaveLength(0)
+})
+
+it('a different song playing in Spotify gives way to the one she picked, from its start', async () => {
+  const fake = await wakeFor(/Play Late Train Home/)
+  await comeBack(() => {
+    fake.options.devices = 'phone'
+    playing(8)(fake)
+    fake.state.ms = 40_000
+  })
+  await waitFor(() => expect(era()).toBe('cassette'))
+  expect(plays(fake)).toHaveLength(1)
+  expect(plays(fake)[0].body).not.toHaveProperty('position_ms')
 })
 
 it('a phone that falls asleep mid-session also leads to Wake up Spotify', async () => {

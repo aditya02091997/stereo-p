@@ -69,6 +69,7 @@ Never add `VITE_STAGE` to the live project. Keep this folder linked to the live 
 3. Close the app fully, open it again, and check she is still signed in and her colour is kept.
 4. Her most played songs, playlists and liked songs appear.
 5. Close Spotify completely, tap a song here, follow "Wake up Spotify", come back, and check that her song starts by itself.
+   Open Spotify once with the top row and once with the bottom button. Both should open the song she picked. If she presses play there, the song should carry on when she returns, with her list after it.
 6. Play one song from each era: up to 1969, the 70s, the 80s, the 90s, 2000 to 2015, and 2016 onwards. Try every button in each, and the radio's FM and AM switch.
    Then tap the three coloured dots, keep one player for every song, close the app fully and open it again. The player should still be there. Go back to **Match the song**.
 7. On the click-wheel player, circle the wheel with a finger, both with the song menu open and closed.
