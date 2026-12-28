@@ -41,11 +41,15 @@ The project is connected to GitHub, so every push to `main` puts a new version o
 
 UAT is a second copy of the app, for testing on a real phone before she gets a change. It has its own address, Spotify app, sign-in, name (**Stereo P UAT**) and icon badge, so it can sit beside the live app on one phone.
 
+**UAT is at <https://stereo-p-uat.vercel.app>.**
+
 ### Set it up once
 
+This is already done. It's here in case UAT ever has to be made again.
+
 1. In Vercel, import this GitHub repository again as a new project named `stereo-p-uat`. In its settings, set the production branch to `uat`. Note its permanent address.
-2. In the Spotify dashboard, create an app named "Stereo P UAT" with **Web API**. Add that address and `http://127.0.0.1:5173` as redirect URIs, with no slash at the end. Under **User Management**, add each tester.
-3. In the `stereo-p-uat` project only, add two production environment variables: `VITE_SPOTIFY_CLIENT_ID` with the **UAT** Client ID, and `VITE_STAGE` with `uat`. Then redeploy from `uat`.
+2. In the Spotify dashboard, create an app named "Stereo P UAT". Add that address and `http://127.0.0.1:5173` as redirect URIs, with no slash at the end. Under **User Management**, add each tester.
+3. In the `stereo-p-uat` project only, add two production environment variables: `VITE_SPOTIFY_CLIENT_ID` with the **UAT** Client ID, and `VITE_STAGE` with `uat`. Then open **Deployments**, choose **Create Deployment** and enter `uat`. Don't use **Redeploy** on the first build, because that builds `main` again.
 
 Never add `VITE_STAGE` to the live project. Keep this folder linked to the live project, so don't run `npx vercel link` again.
 
