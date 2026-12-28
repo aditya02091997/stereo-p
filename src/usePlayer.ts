@@ -21,6 +21,8 @@ type Job = {
   onStart?: () => void
   /** Only for starting songs: the playlist, if any, and the same command from part-way through the song. */
   start?: { contextUri?: string; from: (positionMs: number) => Command }
+  /** Set on a job started from "Wake up Spotify": what to keep there if it fails. */
+  held?: Job
 }
 /** The list this app last started. */
 export type Started = { tracks: Track[]; contextUri?: string }
@@ -50,6 +52,9 @@ function carryOn(job: Job, now: Playback | null, readAt: number): Job {
   if (!start || (start.contextUri && now.context?.uri === start.contextUri)) return { ...job, command: async () => {}, preview: going }
   return preview.item ? { ...job, command: (device) => start.from(at())(device), preview: going } : job
 }
+
+/** Worth trying again soon: no connection, too many requests, or trouble at Spotify. */
+const passing = (cause: unknown) => cause instanceof TypeError || (cause instanceof ApiError && (cause.status === 429 || cause.status >= 500))
 
 const usable = (devices: Device[]) => devices.filter((d) => d.id && !d.is_restricted)
 const best = (devices: Device[]) => devices.find((d) => d.is_active) ?? (devices.length === 1 ? devices[0] : undefined)
@@ -183,10 +188,12 @@ export function usePlayer(onSignedOut: (message: string) => void) {
         await job.command(device?.id ?? null)
       } catch (cause) {
         const newest = mine === version.current
+        const kept = job.held ?? job // without a place in the song, which would be out of date by then
         if (newest) show(before)
+        if (newest && job.held && passing(cause)) holdFor(kept, [])
         if (!(cause instanceof ApiError)) return fail(cause)
         if (cause.kind === 'premium') {
-          waiting.current = job
+          waiting.current = kept
           return setNeedsPremium(true)
         }
         if (cause.kind !== 'no-device') return fail(cause)
@@ -195,8 +202,8 @@ export function usePlayer(onSignedOut: (message: string) => void) {
         const found = await loadDevices()
         if (!found || mine !== version.current) return
         const other = best(usable(found))
-        if (other && other.id !== device?.id && !retried) return attempt(job, other, true)
-        return holdFor(job, found.filter((d) => d.id !== device?.id || d.is_active))
+        if (other && other.id !== device?.id && !retried) return attempt({ ...kept, held: job.held }, other, true)
+        return holdFor(kept, found.filter((d) => d.id !== device?.id || d.is_active))
       }
       // After a new song starts, Spotify can report the old one for a moment. Don't flip back to it.
       const until = Date.now() + CATCH_UP_MS
@@ -233,8 +240,20 @@ export function usePlayer(onSignedOut: (message: string) => void) {
         for (;;) {
           const job = waiting.current
           if (!job || document.hidden) return
-          const found = await loadDevices()
-          if (!found || waiting.current !== job) return
+          let found: Device[]
+          try {
+            found = await api.getDevices()
+          } catch (cause) {
+            if (waiting.current !== job) return
+            // Phones often lose the connection for a moment while switching apps.
+            const left = lookUntil.current - Date.now()
+            const pause = cause instanceof ApiError ? cause.retryAfter * 1000 : 0
+            if (!passing(cause) || left <= pause) return fail(cause)
+            await wait(Math.max(pause, Math.min(left, WAKE_GAP_MS)))
+            continue
+          }
+          if (waiting.current !== job) return
+          setDevices(found)
           const here = usable(found)
           if (here.length === 0) {
             const left = lookUntil.current - Date.now()
@@ -243,20 +262,20 @@ export function usePlayer(onSignedOut: (message: string) => void) {
             continue
           }
           const target = best(here)
-          const now = target ? await api.getPlayback().catch(() => null) : null // if this fails, just start her song
+          const now = target ? await api.getPlayback().catch(() => wait(SETTLE_MS).then(api.getPlayback)).catch(() => null) : null // if this fails twice, just start her song
           const readAt = Date.now()
           if (waiting.current !== job) return
           setWake(null)
           if (!target) return setPickerOpen(true)
           waiting.current = null
-          void send(carryOn(job, now, readAt), target)
+          void send({ ...carryOn(job, now, readAt), held: job }, target)
           return
         }
       } finally {
         looking.current = false
       }
     },
-    [loadDevices, send],
+    [fail, send],
   )
 
   // Coming back from Spotify is enough. She doesn't have to pick the song again.
@@ -316,6 +335,7 @@ export function usePlayer(onSignedOut: (message: string) => void) {
     lookAgain,
     forgetWake: () => {
       waiting.current = null
+      setError(null)
       setWake(null)
     },
     needsPremium,

@@ -189,6 +189,91 @@ it('a different song playing in Spotify gives way to the one she picked, from it
   expect(plays(fake)[0].body).not.toHaveProperty('position_ms')
 })
 
+/** Makes the next matching requests fail: with no connection, or with an answer from Spotify. */
+const failNext = (fake: ReturnType<typeof createFakeSpotify>, path: string, times: number, answer?: () => Response) =>
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    if (times > 0 && new URL(input).pathname === `/v1${path}`) {
+      times--
+      if (!answer) throw new TypeError('Failed to fetch')
+      return answer()
+    }
+    return fake.fetch(input, init)
+  })
+const tooMany = () => new Response('{}', { status: 429, headers: { 'Retry-After': '2' } })
+
+it.each([['no connection', undefined], ['too many requests', tooMany]])('keeps looking after one failed request: %s', async (_name, answer) => {
+  const fake = await wakeFor(/Play Saffron Sky/)
+  vi.useFakeTimers()
+  failNext(fake, '/me/player/devices', 1, answer)
+  await comeBack(() => { fake.options.devices = 'phone' })
+  await act(() => vi.advanceTimersByTimeAsync(3000))
+  expect(fake.state.playing).toBe(true)
+  expect(fake.state.queue[fake.state.at].name).toBe('Saffron Sky')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('says there is no connection when it never comes back, and still keeps the song', async () => {
+  const fake = await wakeFor(/Play Saffron Sky/)
+  vi.useFakeTimers()
+  await comeBack(() => { fake.options.online = false })
+  await act(() => vi.advanceTimersByTimeAsync(10_500))
+  expect(screen.getByRole('alert').textContent).toContain('No connection')
+  expect(screen.getByText('Saffron Sky')).toBeTruthy()
+})
+
+it.each([['no connection', undefined], ['too many requests', tooMany]])('keeps her song when starting it fails: %s', async (_name, answer) => {
+  const fake = await wakeFor(/Play Saffron Sky/)
+  failNext(fake, '/me/player/play', 1, answer)
+  await comeBack(() => { fake.options.devices = 'phone' })
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Wake up Spotify' })).toBeTruthy()
+  expect(fake.state.playing).toBe(false)
+  tap('Look again')
+  await waitFor(() => expect(fake.state.playing).toBe(true))
+  expect(fake.state.queue[fake.state.at].name).toBe('Saffron Sky')
+})
+
+it('a phone that vanishes again doesn’t leave her song starting part-way', async () => {
+  const fake = await wakeFor(/Play Late Train Home/)
+  failNext(fake, '/me/player/play', 1, () => {
+    fake.options.devices = 'none'
+    return new Response(JSON.stringify({ error: { message: 'Device not found' } }), { status: 404 })
+  })
+  await comeBack(() => {
+    fake.options.devices = 'phone'
+    playing(2)(fake)
+    fake.state.ms = 40_000
+  })
+  await waitFor(() => expect(fake.options.devices).toBe('none'))
+  await screen.findByRole('heading', { name: 'Wake up Spotify' })
+  await comeBack(() => {
+    fake.options.devices = 'phone'
+    fake.state.playing = false
+  })
+  await waitFor(() => expect(plays(fake)).toHaveLength(1))
+  expect(plays(fake)[0].body).not.toHaveProperty('position_ms')
+})
+
+it('one failed reading doesn’t restart a song that is already playing', async () => {
+  const fake = await wakeFor(/Play Late Train Home/)
+  failNext(fake, '/me/player', 2) // the routine check on return, then the first look at what is playing
+  await comeBack(() => {
+    fake.options.devices = 'phone'
+    playing(2)(fake)
+    fake.state.ms = 40_000
+  })
+  await waitFor(() => expect(plays(fake)).toHaveLength(1))
+  expect(plays(fake)[0].body!.position_ms).toBeGreaterThanOrEqual(40_000)
+})
+
+it('leaving Wake up Spotify takes its message away', async () => {
+  await wakeFor(/Play Saffron Sky/)
+  tap('Look again')
+  await screen.findByRole('alert')
+  tap('Back to songs')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
 it('a phone that falls asleep mid-session also leads to Wake up Spotify', async () => {
   const fake = await open({}, playing(8))
   await waitFor(() => expect(era()).toBe('modern'))
