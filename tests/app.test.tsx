@@ -19,7 +19,10 @@ async function open(options: FakeOptions = {}, prepare?: (fake: ReturnType<typeo
   render(<App />)
   return fake
 }
+/** A screen shows a moment before it listens for her return. On a slow computer, a test can get in between. */
+const listening = () => act(() => new Promise<void>((done) => setTimeout(() => setTimeout(done))))
 const comeBack = async (whileAway: () => void) => {
+  if (!vi.isFakeTimers()) await listening()
   hidden = true
   act(() => void document.dispatchEvent(new Event('visibilitychange')))
   whileAway()
@@ -91,6 +94,7 @@ const wakeFor = async (name: RegExp) => {
   const fake = await open({ devices: 'none' })
   fireEvent.click(await screen.findByRole('button', { name }))
   await screen.findByRole('heading', { name: 'Wake up Spotify' })
+  await listening()
   return fake
 }
 const plays = (fake: ReturnType<typeof createFakeSpotify>) => fake.requests.filter((r) => r.path === '/me/player/play')
