@@ -8,8 +8,13 @@ The live version is 1.1, which added the transistor radio, new era years, and on
 
 ## Before you change anything
 
-- **A push to `main` goes live** on her phone through Vercel. Vercel runs lint, tests and the build first, but not the browser scripts, so run those yourself. Ask the owner before pushing.
-- **Changes reach `main` only through `uat`.** Merge into `uat`, let the owner test it on a phone, then `git push origin uat:main`. Never force it. Setup and steps are in `README.md`.
+- **Never put anything straight into production.** `main` is production: a push to it goes live on her phone. This covers every change, however small, including fixes and documents. Don't commit on `main`, merge a pull request into it, or run `npx vercel --prod`.
+- **Every change goes to UAT first, in this order:**
+  1. Build it on its own branch from `uat`. Run lint, the tests, the build and the browser scripts that fit the change. Vercel repeats all but the browser scripts.
+  2. Ask the owner, then merge into `uat` and push. It goes to **https://stereo-p-uat.vercel.app**.
+  3. Wait for the owner to test it on a phone and say it works. Passing checks don't replace this.
+  4. Ask the owner again, naming the commit. Only after a clear yes, run `git push origin uat:main`, then check the live address. Never force it. If `uat` has changed since the test, test again.
+- **If production breaks,** offer the owner an Instant Rollback on Vercel, then fix it through `uat`. Setup and details are in `README.md`.
 - **Don't change the app's name, icon or address** without asking. She may have to reinstall or sign in again.
 - **Never use or ask for the Spotify Client Secret.** Only `VITE_SPOTIFY_CLIENT_ID`, in `.env.local` or Vercel. Never commit `.env.local`.
 - The repository is private. Spotify's design and logo rules need a review before it, or the app, is shared publicly.
@@ -105,7 +110,8 @@ React 19, TypeScript, Vite. No server, no router, no state library. The browser 
 - iPhones can't install from a button, only through Share. The in-app steps don't mention the final **Add** tap or iOS 26's "Open as Web App" switch, and don't say to use Safari. A plan to improve them was put on hold.
 - How long a Spotify sign-in lasts isn't confirmed. If it ends, she is asked to connect again.
 - Long artist names, list rows and the small labels on the record and cassette still end in "…".
-- Vercel's preview addresses can't sign in to Spotify: they aren't registered, and the Client ID is set for production only.
+- Vercel's one-off preview addresses can't sign in to Spotify: they aren't registered, and the Client ID is set for production only. Use the UAT address instead. It has its own Spotify app, with its own list of up to five testers.
+- UAT, tested by the owner on one phone (type not recorded): installing, signing in, and staying signed in after an update.
 - Version 1.1, tested by the owner with real Spotify on one phone (type not recorded): updating over version 1, the radio, the player choice, the level lights, and the new click-wheel and touchscreen years. Not tested on the other type of phone.
 - Version 1, tested by the owner: everything main on Android, and installing and signing in on iPhone. Not reported back for iPhone: playing on while locked, the notch, and rolling names.
 
